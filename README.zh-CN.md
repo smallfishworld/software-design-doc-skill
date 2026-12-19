@@ -10,6 +10,8 @@
 
 [中文改写示例](references/document-rules.md#editing-pass) · [总体架构图](references/diagram-standards.md#logical-architecture) · [处理流程图](references/diagram-standards.md#flowchart)
 
+同一份配置变更需求有两种看法。看调用关系可用上面的逻辑架构图，检查组件归属可看 [PlantUML 组件图](examples/diagrams/components.svg)。只关心处理结果可看流程图，核对每一步由谁执行可看 [PlantUML 泳道图](examples/diagrams/activity.svg)。
+
 ## 工作模式
 
 - **需求驱动 / Greenfield（绿地项目）**：只有需求，没有代码，甚至没有项目工程目录。直接根据需求从 0 生成概要设计。
@@ -143,7 +145,7 @@ templates/default-software-design-template.docx
 Skill 本身不依赖任何 MCP（Model Context Protocol，模型上下文协议）服务器。环境允许时，可以使用以下工具增强能力：
 
 - CodeGraph 或类似代码智能工具：分析调用关系、依赖关系和架构边界
-- PlantUML 用于正式 UML 图，Mermaid 用于逻辑架构图和一般流程图
+- Mermaid 和 PlantUML 可在同一份文档中按图选用，见[选型指南](references/diagram-guide.md#choose-per-figure)
 - DOCX MCP、`python-docx`、Microsoft Word 自动化等：直接生成或编辑 Word 文档
 - Pandoc：在需要 Markdown-first 工作流时将 Markdown 转换为 DOCX
 
@@ -178,6 +180,7 @@ software-design-doc-skill/
 │   ├── tool-integration.md
 │   └── docx-template.md
 ├── examples/
+│   ├── diagrams/
 │   └── example-request.md
 ├── scripts/
 │   ├── validate_docx.py
@@ -210,7 +213,7 @@ Skill 默认强调：高内聚、低耦合、依赖关系清晰、模块职责�
 - 先区分需求驱动、代码驱动或混合输入，再选择生成、增量更新或仅评审。
 - 仅评审输出按影响排序的问题，包含位置、证据、影响、修正建议及覆盖范围；不强制生成 Word。
 - 工具检查按交付物选择范围，脚本路径相对于 Skill 安装位置，不依赖当前项目目录。
-- 正式 UML 图优先 PlantUML；分层逻辑架构、框图、流程图、树形图、功能分解和通用关系图优先 Mermaid。工具、渲染和格式降级规则维护在 [绘图指南](references/diagram-guide.md)。
+- 看模块依赖和判断分支时先用 Mermaid。评审组件接口、部署边界、跨角色交接或并行汇合时先用 PlantUML。先遵循用户指定的工具和交付要求，图太挤时先精简，再考虑换工具。
 - 所有概要设计图先按 [图表规范](references/diagram-standards.md) 确定视图类型、抽象层级、元素、边界、关系语义、图例和版式，并通过审查门禁；渲染成功不代表架构表达规范。
 - `.puml` / `.mmd` 是权威可编辑源；统一优先生成 SVG，Markdown 使用相对路径引用 SVG，DOCX 在验证兼容后插入 SVG，否则使用高分辨率 PNG。Word 中的 SVG 只提供矢量缩放和有限图形编辑，不等于可以编辑 PlantUML/Mermaid 语义。
 - 版本检查成功不代表实际渲染成功。Linux 无法渲染 Mermaid 时保留 `.mmd` 和 Windows 命令；缺少图的 Word 标为待补图草稿。
@@ -224,7 +227,7 @@ python3 scripts/check_environment.py --scope docx --scope diagrams --json
 python3 -m unittest discover -s tests -v
 ```
 
-安装了 `mmdc` 时，测试会实际渲染两张示例图并检查 SVG 中的标签。可用环境变量 `MMDC_PUPPETEER_CONFIG` 指定本地浏览器配置文件。没有 `mmdc` 时跳过该项。图中文字是否重叠仍需查看渲染结果。
+安装了 `mmdc` 时，测试会实际渲染两张示例图并检查 SVG 中的标签。可用环境变量 `MMDC_PUPPETEER_CONFIG` 指定本地浏览器配置文件。有 `plantuml` 命令或设置了 `PLANTUML_JAR` 时另行渲染组件图和泳道图。缺少某个工具时仅跳过对应渲染测试。图中文字是否重叠仍需查看渲染结果。
 
 其余测试只依赖标准库。模板重建另需 `python-docx`。测试覆盖命令缺失、失败、超时、JAR 路径、DOCX 完整性、目录字段和本地引用。模板重建后还需实际渲染并检查页面。
 

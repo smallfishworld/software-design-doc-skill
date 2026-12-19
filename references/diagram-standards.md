@@ -1,6 +1,8 @@
 # Diagrams for a software design
 
-Follow required project notation. Otherwise choose the smallest view that answers the reader's question. Use the document caption to name the subject, scope and viewpoint. Omit a duplicate title inside the image. Give standalone exports their own context.
+[Logical architecture](#logical-architecture) · [Flowchart](#flowchart) · [Other views](#other-views) · [Visual checks](#inspect-the-rendered-figure)
+
+Choose the tool [per figure](diagram-guide.md#choose-per-figure). Follow required project notation. Otherwise choose the smallest view that answers the reader's question. Use the document caption to name the subject, scope and viewpoint. Omit a duplicate title inside the image. Give standalone exports their own context.
 
 | Reader's question | View | What belongs on an arrow |
 | --- | --- | --- |
@@ -45,6 +47,15 @@ flowchart TB
 
 The two interfaces are peers. Their position implies neither execution order nor separate processes. Explain an architectural consequence in the document, for example “配置服务负责写入新版本，两个接口都不需要持有存储凭据。”
 
+<details>
+<summary>PlantUML alternative · the same dependencies as packaged components</summary>
+
+Use this view when the component boundary matters. For a quick dependency review, the Mermaid map above already shows all four calls. [Editable source](../examples/diagrams/components.puml)
+
+![Configuration components and external store](../examples/diagrams/components.svg)
+
+</details>
+
 ## Flowchart
 
 1. Bound the scenario with a trigger and the outcomes the caller can observe. Start with the successful path, usually top to bottom. Add only branches that change an outcome, owner or recovery action.
@@ -68,6 +79,15 @@ flowchart TB
     class start,write,reject,keep,done step
     class valid,saved decision
 ```
+
+<details>
+<summary>PlantUML alternative · the same decisions with responsibility lanes</summary>
+
+Use lanes to review who checks the format, persists the version and reports the result. The caller sees the same three outcomes as above. [Editable source](../examples/diagrams/activity.puml)
+
+![Configuration change across three owners](../examples/diagrams/activity.svg)
+
+</details>
 
 Keep examples illustrative. Do not carry these components, policies or branches into an unrelated project.
 

@@ -156,7 +156,7 @@ For each candidate chapter, the skill applies a three-level decision: retain it 
 The core skill does not depend on any MCP server. When available, it can make use of:
 
 - CodeGraph or equivalent code intelligence tools for dependency/call-graph analysis
-- PlantUML for formal UML, Mermaid for logical architecture and ordinary flows
+- Mermaid and PlantUML, [selected per figure](references/diagram-guide.md#choose-per-figure)
 - DOCX MCP, `python-docx`, Microsoft Word automation, or equivalent tools for direct Word output
 - Pandoc for Markdown-to-DOCX conversion when a Markdown-first workflow is preferable
 
@@ -191,6 +191,7 @@ software-design-doc-skill/
 │   ├── tool-integration.md
 │   └── docx-template.md
 ├── examples/
+│   ├── diagrams/
 │   └── example-request.md
 ├── scripts/
 │   ├── validate_docx.py
@@ -214,7 +215,7 @@ The skill favors high cohesion, low coupling, explicit dependencies, clear owner
 - Select requirements-first, code-first, or hybrid inputs independently of creation, incremental updates, or review-only output.
 - Reviews report impact-ordered findings with locations, evidence, consequences, corrections, and coverage; they do not force Word generation.
 - Probe only relevant capabilities using paths relative to the installed skill, not the current project directory.
-- Prefer PlantUML for formal UML views; prefer Mermaid for layered logical architecture, block diagrams, general flows, trees, functional decomposition, and relationships. [Diagram Guide](references/diagram-guide.md) owns tool, rendering, and format-fallback behavior.
+- Use Mermaid for simple dependency maps and decision paths. Prefer PlantUML for [component boundaries](examples/diagrams/components.svg), deployment, [swimlanes](examples/diagrams/activity.svg) or parallel joins. Follow requested formats and check readability at final size.
 - Apply the [Diagram Standard](references/diagram-standards.md) before rendering: declare the view and abstraction level, define elements/boundaries/relationships, use explicit legends and labels, follow type-specific semantics, and pass the review gate. A successful render is not a valid architecture review.
 - Treat `.puml`/`.mmd` as the authoritative editable source. Prefer SVG for relative Markdown references and verified DOCX insertion; use high-resolution PNG as the compatibility fallback. SVG in Word offers vector scaling and limited graphic editing, not PlantUML/Mermaid semantic editing.
 - Version checks do not prove rendering works. If Mermaid cannot render on Linux, retain `.mmd` and Windows commands; label a Word file missing figures as a draft.
@@ -228,7 +229,7 @@ python3 scripts/check_environment.py --scope docx --scope diagrams --json
 python3 -m unittest discover -s tests -v
 ```
 
-With `mmdc` installed, the tests render both worked examples and check their SVG labels. Set `MMDC_PUPPETEER_CONFIG` to a browser configuration file if needed. This test skips when the CLI is absent. Inspect the rendered figures separately for overlaps.
+With `mmdc` installed, the tests render both worked examples and check their SVG labels. Set `MMDC_PUPPETEER_CONFIG` to a browser configuration file if needed. With `plantuml` or `PLANTUML_JAR`, a separate test renders the component and activity views. Each render test skips independently if its tool is absent. Inspect the rendered figures separately for overlaps.
 
 The remaining tests use the Python standard library. Rebuilding the template requires `python-docx`. Tests cover missing/failing/timed-out tools, JAR paths, DOCX integrity, fields, and local links. Template changes also require real rendering and page inspection.
 

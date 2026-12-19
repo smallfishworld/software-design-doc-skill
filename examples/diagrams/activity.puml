@@ -1,0 +1,31 @@
+@startuml
+skinparam defaultFontName Noto Sans CJK SC
+skinparam activityBackgroundColor #EFF6FD
+skinparam activityBorderColor #6285A3
+skinparam activityDiamondBackgroundColor #FFF6E0
+skinparam arrowColor #365775
+skinparam swimlaneBorderColor #94A3B8
+|格式校验器|
+|配置服务|
+|外部存储|
+|配置服务|
+start
+:收到变更;
+|格式校验器|
+if (格式正确？) then (否)
+  |配置服务|
+  :返回格式错误;
+  stop
+else (是)
+  |外部存储|
+  :保存新版本;
+endif
+|配置服务|
+if (保存成功？) then (是)
+  :启用新版并返回成功;
+  stop
+else (否)
+  :保留旧版并报错;
+  stop
+endif
+@enduml
