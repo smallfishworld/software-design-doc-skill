@@ -2,7 +2,7 @@
 
 **English | [简体中文](README.zh-CN.md)**
 
-Write, update or review high-level designs (HLDs) in English or Chinese. Start with requirements alone, recover architecture from code, or compare the two. Output Markdown or Word.
+Write, update or review high-level designs (HLDs) in English or Chinese. Start with requirements alone, recover architecture from code, or compare the two. New HLDs default to Word (.docx). Request Markdown only or both formats as needed.
 
 See [editing examples](references/document-rules.md#editing-pass), a [logical architecture diagram](references/diagram-standards.md#logical-architecture) and a [flowchart](references/diagram-standards.md#flowchart).
 
@@ -114,7 +114,7 @@ The repository includes:
 templates/default-software-design-template.docx
 ```
 
-It is used automatically when Word/DOCX output is requested and no user/company/project template has been specified.
+New Word documents use the built-in template when no user or project template applies. Edits preserve the accepted format. To resume an interrupted run, ask to finish the HLD from the saved Markdown draft. The skill reuses it, completes the figures and validates the DOCX.
 
 Template priority is:
 
@@ -194,6 +194,7 @@ software-design-doc-skill/
 │   ├── diagrams/
 │   └── example-request.md
 ├── scripts/
+│   ├── preview_docx.py
 │   ├── validate_docx.py
 │   ├── check_environment.py
 │   └── build_default_template.py
@@ -228,6 +229,8 @@ python3 scripts/check_environment.py --scope diagrams --plantuml-jar "/path/to/p
 python3 scripts/check_environment.py --scope docx --scope diagrams --json
 python3 -m unittest discover -s tests -v
 ```
+
+Review every Word page and render again after fixes. With LibreOffice, run `python3 scripts/preview_docx.py design.docx --out previews` for a fresh PDF. With pdftoppm it also produces a PNG per page. Mark the document as a draft if visual review is pending.
 
 With `mmdc` installed, the tests render both worked examples and check their SVG labels. Set `MMDC_PUPPETEER_CONFIG` to a browser configuration file if needed. With `plantuml` or `PLANTUML_JAR`, a separate test renders the component and activity views. Each render test skips independently if its tool is absent. Inspect the rendered figures separately for overlaps.
 
