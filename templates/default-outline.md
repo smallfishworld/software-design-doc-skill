@@ -1,6 +1,6 @@
 # Default Software High-Level Design Outline
 
-Use this outline only when the user or organization does not provide a required template. Chapters 8–11 are conditional candidates: keep one as a standalone chapter when the concern has system-wide architectural impact; integrate locally scoped content into the relevant architecture/module/data/interface/fault/risk section; delete it when irrelevant. Remove the parenthetical candidate marker from retained headings, delete unused candidates, and renumber headings, the table of contents, and cross-references consistently.
+Use this as a coverage guide when no required template exists. For a brief design, combine related topics and name sections after the decisions under review. For a full HLD, retain the applicable chapters. Give each fact one home and cross-reference it elsewhere. Keep chapters 8–11 separate only for system-wide decisions. Fold local concerns into the owning section. Remove unused prompts and candidate markers, then update numbering, contents and references.
 
 # 1. Introduction
 
@@ -29,7 +29,7 @@ Capture project-specific goals and constraints such as maintainability, portabil
 # 4. Overall Software Architecture
 
 ## 4.1 Architecture Overview
-Describe the selected architecture style and why it fits the requirements.
+Explain the overall structure in prose. Show which constraint led to a particular boundary or dependency.
 
 ## 4.2 System Context and Boundaries
 Identify external actors/systems and the boundaries owned by this software.
@@ -38,7 +38,7 @@ Identify external actors/systems and the boundaries owned by this software.
 Describe major architectural units and dependency direction.
 
 ## 4.4 Major Control and Data Flows
-Describe only flows that are architecturally important.
+Follow one critical scenario through its decisions and failure outcomes. If a figure shows the steps, explain the implications instead of listing them again.
 
 ## 4.5 Key Architectural Decisions
 Record significant choices, alternatives, tradeoffs, assumptions, and constraints.
@@ -47,25 +47,13 @@ Summarize concurrency, state transitions, real-time/performance constraints, and
 
 # 5. Module High-Level Design
 
-For each major module/component/subsystem, describe:
-
-- Responsibility and scope
-- Inputs and outputs
-- Provided interfaces
-- Required dependencies
-- Key data owned or managed
-- Important lifecycle/initialization behavior
-- Major error/fault cases
-- Relevant concurrency or state behavior
-- Important constraints and design decisions
-
-Do not turn this section into a function-by-function detailed design.
+Explain where responsibility changes hands. If the architecture diagram or module table already establishes ownership, expand only the contracts, lifecycle constraints and failure behavior a reader cannot infer from it. Group similar modules instead of repeating a fixed questionnaire.
 
 # 6. Data Design
 
 Describe architecturally important data models, ownership, persistence, caching/buffering, lifecycle, consistency, serialization, schemas, or shared-state rules.
 
-For systems without meaningful persistent/shared data, keep this section concise.
+Omit a separate section if the owning module already covers the data contract.
 
 # 7. Interface Design
 

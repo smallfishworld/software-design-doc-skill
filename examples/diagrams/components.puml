@@ -1,0 +1,20 @@
+@startuml
+skinparam defaultFontName Noto Sans CJK SC
+skinparam componentStyle uml2
+skinparam componentBackgroundColor #EFF6FD
+skinparam componentBorderColor #6285A3
+skinparam arrowColor #365775
+skinparam packageBorderColor #94A3B8
+skinparam databaseBackgroundColor #EFF6FD
+package "配置子系统" {
+  component "编辑接口" as Edit
+  component "查询接口" as Query
+  component "配置服务" as Config
+  component "格式校验器" as Check
+  Edit --> Config : 提交变更
+  Query --> Config : 读取当前版本
+  Config --> Check : 检查格式
+}
+database "外部存储" as Store
+Config --> Store : 保存版本
+@enduml

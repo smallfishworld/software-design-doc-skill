@@ -33,7 +33,7 @@ Validate important tool-derived claims against source locations. A stale or part
 
 ## Diagram workflow
 
-Apply [diagram-standards.md](diagram-standards.md) for diagram semantics and acceptance. Follow [diagram-guide.md](diagram-guide.md) for tool selection, actual rendering checks, PlantUML-to-Mermaid fallback, source/SVG/PNG asset ownership, Markdown references, DOCX compatibility fallback, and Windows handoff. Keep these concerns in their respective references rather than duplicating them here.
+Apply [diagram-standards.md](diagram-standards.md) for diagram semantics and acceptance. Follow [diagram-guide.md](diagram-guide.md) for tool selection, actual rendering checks, fallback in either direction, source/SVG/PNG asset ownership, Markdown references, DOCX compatibility fallback, and Windows handoff. Keep these concerns in their respective references rather than duplicating them here.
 
 ## Word / DOCX output
 

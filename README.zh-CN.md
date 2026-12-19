@@ -2,13 +2,15 @@
 
 **[English](README.md) | 简体中文**
 
-一个通用的软件概要设计 AI Skill，用于生成和审查软件概要设计（HLD，High-Level Design，高层设计）文档。支持需求分析、代码分析、软件架构设计、模块设计、接口设计、设计审查、架构图和设计文档生成，适用于不同语言、平台和软件项目。
+根据需求、现有代码或已有文档编写、修订和评审软件概要设计（HLD）。支持中文和英文，可输出 Markdown 或 Word。只有需求、还没建工程也能用。
 
-这个 Skill 既可以在**完全没有代码、甚至还没有创建代码工程目录**时，仅根据需求从 0 开始进行架构和概要设计；也可以对已有代码工程进行架构逆向；还可以结合需求和代码检查实现偏差与架构漂移。
+## 看看输出效果
 
-本 Skill 的职责范围明确限定为：**软件概要设计文档的分析、设计、审查与输出**。它不会继续生成项目工程骨架、目录结构、源码骨架、详细设计文档或业务实现代码。
+假设已知配置写入失败时会沿用旧值，文档会直接写“写入失败时，配置服务继续使用上一次保存的配置”。如果需求没有规定失败后的行为，就把这个问题留给评审。
 
-它特别适合内网或离线环境。核心能力依赖 Skill 本身的规则，不要求访问互联网。CodeGraph、PlantUML、DOCX 工具、Pandoc 等都属于可选增强能力。
+[中文改写示例](references/document-rules.md#editing-pass) · [总体架构图](references/diagram-standards.md#logical-architecture) · [处理流程图](references/diagram-standards.md#flowchart)
+
+同一份配置变更需求有两种看法。看调用关系可用上面的逻辑架构图，检查组件归属可看 [PlantUML 组件图](examples/diagrams/components.svg)。只关心处理结果可看流程图，核对每一步由谁执行可看 [PlantUML 泳道图](examples/diagrams/activity.svg)。
 
 ## 工作模式
 
@@ -17,64 +19,7 @@
 - **Hybrid（混合模式）**：同时存在需求和代码，结合两者生成设计，并检查需求遗漏、实现偏差和架构漂移。
 - **Review-only（仅审查）**：只审查已有的软件架构或概要设计，不强制重新生成整份文档。
 
-## 范围边界
-
-这个 Skill 的最终交付物是**软件概要设计文档**或**概要设计审查结果**。为了生成高质量概要设计，它可以分析或提出架构、模块、接口、数据、异常处理、日志、安全、可测试性、可维护性、风险和必要的设计图，但到概要设计文档完成为止，不继续进入工程创建、详细设计或编码阶段。
-
-## 核心能力
-
-- 只有需求文档或自然语言需求时，也可以从 0 开始设计
-- 不要求预先创建代码工程、目录结构或项目骨架
-- 根据需求和代码生成项目相关的概要设计，而不是输出通用套话
-- 需求先按用户能力 / 功能流程拆解，再映射到模块和代码，不按源码目录反推需求章节
-- 用户已手工修改 Word 时采用 DOCX-first 增量编辑，避免旧 Markdown 覆盖已定稿内容
-- 区分需求事实、代码事实、已有文档事实、设计方案、假设和待确认项，降低 AI 编造风险
-- 支持总体架构、模块、数据、接口、异常、日志、安全、可测试性、可维护性和风险分析
-- 支持后端、Web、桌面软件、Embedded Linux（嵌入式 Linux）、RTOS（Real-Time Operating System，实时操作系统）、MCU（Microcontroller Unit，微控制器）等不同项目类型
-- 按需生成软件架构图、模块关系图、时序图、数据流图等
-- 内置标准化 Word / DOCX 模板；没有公司模板时自动使用
-- 如果用户提供公司或项目 Word 模板，则优先保留并使用其格式
-- 支持中文和英文文档
-
-## 从 0 开始设计
-
-对于新项目，不需要先建立代码工程。最简单的输入可以只有：
-
-```text
-requirements.docx
-```
-
-或者甚至只是：
-
-```text
-开发一个设备管理系统，支持设备注册、状态上报、远程控制和日志查询。
-```
-
-Skill 会按下面的流程进行设计：
-
-```text
-需求
-  ↓
-系统范围与边界
-  ↓
-功能和约束分析
-  ↓
-总体架构方案
-  ↓
-模块划分与职责
-  ↓
-模块依赖与接口
-  ↓
-核心数据设计
-  ↓
-异常 / 日志 / 安全 / 可测试性分析
-  ↓
-风险、假设和待确认项
-  ↓
-软件概要设计文档
-```
-
-在这个模式下，Skill 不会把“设计建议”伪装成已经存在的实现。例如需求没有规定 PostgreSQL、MQTT 或具体线程模型时，这些只能作为设计方案或待确认项出现，而不能写成已经实现的事实。
+先按用户要完成的操作拆解需求，再找对应模块。分析已有代码时，先说明整个工程的架构和依赖方向。只写到概要设计层级，工程搭建、详细设计和编码另行处理。
 
 ## Claude Code 安装
 
@@ -173,7 +118,7 @@ templates/default-software-design-template.docx
 
 ## 默认概要设计目录
 
-在没有公司模板，也没有显式指定目录时，默认使用精简的通用结构：
+下面是完整文档可用的章节。简短评审稿可按决策合并相关内容。公司模板和用户指定的目录优先。
 
 1. 引言
 2. 系统概述
@@ -200,7 +145,7 @@ templates/default-software-design-template.docx
 Skill 本身不依赖任何 MCP（Model Context Protocol，模型上下文协议）服务器。环境允许时，可以使用以下工具增强能力：
 
 - CodeGraph 或类似代码智能工具：分析调用关系、依赖关系和架构边界
-- PlantUML：生成 UML（Unified Modeling Language，统一建模语言）和软件架构图
+- Mermaid 和 PlantUML 可在同一份文档中按图选用，见[选型指南](references/diagram-guide.md#choose-per-figure)
 - DOCX MCP、`python-docx`、Microsoft Word 自动化等：直接生成或编辑 Word 文档
 - Pandoc：在需要 Markdown-first 工作流时将 Markdown 转换为 DOCX
 
@@ -235,11 +180,14 @@ software-design-doc-skill/
 │   ├── tool-integration.md
 │   └── docx-template.md
 ├── examples/
+│   ├── diagrams/
 │   └── example-request.md
 ├── scripts/
+│   ├── validate_docx.py
 │   ├── check_environment.py
 │   └── build_default_template.py
 └── tests/
+    ├── test_diagrams.py
     └── test_skill.py
 ```
 
@@ -265,7 +213,7 @@ Skill 默认强调：高内聚、低耦合、依赖关系清晰、模块职责�
 - 先区分需求驱动、代码驱动或混合输入，再选择生成、增量更新或仅评审。
 - 仅评审输出按影响排序的问题，包含位置、证据、影响、修正建议及覆盖范围；不强制生成 Word。
 - 工具检查按交付物选择范围，脚本路径相对于 Skill 安装位置，不依赖当前项目目录。
-- 正式 UML 图优先 PlantUML；分层逻辑架构、框图、流程图、树形图、功能分解和通用关系图优先 Mermaid。工具、渲染和格式降级规则维护在 [绘图指南](references/diagram-guide.md)。
+- 看模块依赖和判断分支时先用 Mermaid。评审组件接口、部署边界、跨角色交接或并行汇合时先用 PlantUML。先遵循用户指定的工具和交付要求，图太挤时先精简，再考虑换工具。
 - 所有概要设计图先按 [图表规范](references/diagram-standards.md) 确定视图类型、抽象层级、元素、边界、关系语义、图例和版式，并通过审查门禁；渲染成功不代表架构表达规范。
 - `.puml` / `.mmd` 是权威可编辑源；统一优先生成 SVG，Markdown 使用相对路径引用 SVG，DOCX 在验证兼容后插入 SVG，否则使用高分辨率 PNG。Word 中的 SVG 只提供矢量缩放和有限图形编辑，不等于可以编辑 PlantUML/Mermaid 语义。
 - 版本检查成功不代表实际渲染成功。Linux 无法渲染 Mermaid 时保留 `.mmd` 和 Windows 命令；缺少图的 Word 标为待补图草稿。
@@ -279,7 +227,9 @@ python3 scripts/check_environment.py --scope docx --scope diagrams --json
 python3 -m unittest discover -s tests -v
 ```
 
-测试只依赖标准库；模板重建另需 `python-docx`。测试覆盖命令缺失、失败、超时、JAR 路径、DOCX 完整性、目录字段和本地引用。模板重建后还需实际渲染并检查页面。
+安装了 `mmdc` 时，测试会实际渲染两张示例图并检查 SVG 中的标签。可用环境变量 `MMDC_PUPPETEER_CONFIG` 指定本地浏览器配置文件。有 `plantuml` 命令或设置了 `PLANTUML_JAR` 时另行渲染组件图和泳道图。缺少某个工具时仅跳过对应渲染测试。图中文字是否重叠仍需查看渲染结果。
+
+其余测试只依赖标准库。模板重建另需 `python-docx`。测试覆盖命令缺失、失败、超时、JAR 路径、DOCX 完整性、目录字段和本地引用。模板重建后还需实际渲染并检查页面。
 
 ## 当前状态
 
