@@ -37,7 +37,7 @@ Apply [diagram-standards.md](diagram-standards.md) for diagram semantics and acc
 
 ## Word / DOCX output
 
-If the user requests a Word document, resolve the DOCX template first:
+For a new HLD with default output or any requested Word output, resolve the DOCX template first:
 
 1. User/company template supplied for the task.
 2. Project-specific HLD/DOCX template.
@@ -57,7 +57,7 @@ When a template is used, work on a copy and preserve its styles, headings, heade
 
 When no company/project template exists, use the built-in standardized DOCX template rather than starting a blank Word document.
 
-Do not claim that a DOCX file was created if the current environment has no file/document tool capable of creating it. In that case, generate the complete structured content using `templates/default-outline.md` and explain the required local conversion step.
+If one writer fails, try another compatible local method. A missing Office bridge, Pandoc, diagram renderer or page preview alone does not rule out writing a DOCX. If only a draft conversion is feasible, label any template or figure gaps. Fall back to a text draft only after exhausting available Word writers. Report the concrete blocker.
 
 See `references/docx-template.md` for template placeholders and editing rules.
 

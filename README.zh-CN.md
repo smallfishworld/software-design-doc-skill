@@ -2,7 +2,7 @@
 
 **[English](README.md) | 简体中文**
 
-根据需求、现有代码或已有文档编写、修订和评审软件概要设计（HLD）。支持中文和英文，可输出 Markdown 或 Word。只有需求、还没建工程也能用。
+根据需求、现有代码或已有文档编写、修订和评审软件概要设计（HLD）。新建完整概要设计默认交付 Word（.docx）。如需 Markdown，可指定“仅生成 Markdown”或“同时生成 Markdown 和 Word”。只有需求、还没建工程也能用。
 
 ## 看看输出效果
 
@@ -103,7 +103,9 @@ cp -r /path/to/software-design-doc-skill/* .claude/skills/software-design-doc/
 templates/default-software-design-template.docx
 ```
 
-当用户要求生成 Word / DOCX 文档，但没有指定公司或项目模板时，Skill 自动使用这个模板。
+新建 Word 文档时优先使用指定模板，其次使用项目模板，最后使用内置模板。已有文档的局部修改沿用原格式。
+
+如果上次生成停在 Markdown，可直接说“从现有的 design.md 继续完成概要设计”。Skill 会复用草稿，补齐图表，生成并校验 DOCX。
 
 模板优先级：
 
@@ -183,6 +185,7 @@ software-design-doc-skill/
 │   ├── diagrams/
 │   └── example-request.md
 ├── scripts/
+│   ├── preview_docx.py
 │   ├── validate_docx.py
 │   ├── check_environment.py
 │   └── build_default_template.py
@@ -226,6 +229,8 @@ python3 scripts/check_environment.py --scope diagrams --plantuml-jar "/path/to/p
 python3 scripts/check_environment.py --scope docx --scope diagrams --json
 python3 -m unittest discover -s tests -v
 ```
+
+交付前逐页检查 Word 排版，修正后重新渲染。使用 LibreOffice 时，可运行 `python3 scripts/preview_docx.py design.docx --out previews`。安装 pdftoppm 后还会生成逐页 PNG。无法查看页面时，交付说明会标记为待检查草稿。
 
 安装了 `mmdc` 时，测试会实际渲染两张示例图并检查 SVG 中的标签。可用环境变量 `MMDC_PUPPETEER_CONFIG` 指定本地浏览器配置文件。有 `plantuml` 命令或设置了 `PLANTUML_JAR` 时另行渲染组件图和泳道图。缺少某个工具时仅跳过对应渲染测试。图中文字是否重叠仍需查看渲染结果。
 

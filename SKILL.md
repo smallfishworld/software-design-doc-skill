@@ -1,15 +1,17 @@
 ---
 name: software-design-doc
-description: Write, revise or review software high-level design documents (HLD, 软件概要设计、概要设计说明书). Use for requirements-only design, recovering architecture from code, checking requirements against implementation, or improving the prose, architecture diagrams and flowcharts in an existing design. Supports Markdown and Word.
+description: Write, revise or review software high-level design documents (HLD, 软件概要设计、概要设计说明书). Use for requirements-only design, recovering architecture from code, checking requirements against implementation, or improving the prose, architecture diagrams and flowcharts in an existing design. Default to Word (.docx) for new HLDs. Support Markdown and resuming a draft.
 ---
 
 # Software high-level design
 
-Help an engineer decide whether the design works. Stay at system, module and contract level. Stop at the requested document, figures or review.
+Help an engineer decide whether the design works. Stay at system, module and contract level. Complete the selected deliverables in the same run.
 
 ## Set the scope
 
-- Follow the requested language, format and project conventions. For updates, read the accepted artifact first. Otherwise default to Markdown. Resolve bundled paths relative to this file.
+- Follow explicit language, format, template and stopping instructions. Resolve bundled paths relative to this file.
+- **Choose the output before drafting.** For a new HLD without a specified format, deliver a Word document (`.docx`). A Markdown requirements file does not select the output format. For edits, keep the accepted document's format unless conversion is requested. For Markdown only, a review, an outline or figures alone, deliver just that scope.
+- **Continue after Markdown.** When Word is due, a saved `.md` is an intermediate draft. Continue through figures, DOCX creation and validation without waiting for another prompt. If resuming an interrupted generation, reuse the latest draft and existing assets, respecting any newer user-edited Word file. When both formats are requested, check and deliver both.
 - **Review only** — use the [review rules](references/document-rules.md#review-only). Lead with findings and skip document generation.
 - **Update** — preserve approved wording, decisions and styles outside the change. Check affected figures, tables, terminology, numbering and cross-references. For a prose edit, preserve conditions, negation, quantities and uncertainty. Flag design gaps separately.
 - **New document** — use the supplied template, then the project's HLD template, then the [Word template](templates/default-software-design-template.docx) or [Markdown outline](templates/default-outline.md). For a short brief, group related decisions under a few descriptive headings. Keep mandatory company sections.
@@ -42,5 +44,8 @@ Use only the facts available in the current project. Mark a proposed section onc
 Check only tools needed for this delivery. See [tool integration](references/tool-integration.md) for repository analysis and offline use. For figures or Word, run `python3 <skill-root>/scripts/check_environment.py` with `--scope diagrams`, `--scope docx` or both, or check equivalents directly. Missing optional tools need not block writing.
 
 - **Figures** — follow the [diagram standard and worked examples](references/diagram-standards.md). Draw stable responsibilities and dependencies in an architecture view. Draw actions, decisions and outcomes in a flowchart. Before rendering, shorten labels to one action and check for crossed dependencies or a flow longer than one page. Keep secondary paths in the prose when the main view would crowd them. Use the [selection guide](references/diagram-guide.md#choose-per-figure) for each figure. Prefer Mermaid for a simple dependency map or decision path, PlantUML for interfaces, deployment, swimlanes or parallel joins. Check the rendered result and switch only if meaning and delivery constraints survive. Keep project material local unless explicitly authorized.
-- **Word** — follow [DOCX editing and validation](references/docx-template.md). Work on a copy. Treat a manually edited, explicitly preserved or newer DOCX as authoritative over a stale Markdown mirror. Baseline and freeze unaffected sections. Reopen and validate the result before handoff.
+- **Word** — follow [DOCX editing and validation](references/docx-template.md). Work on a copy. Treat a manually edited, explicitly preserved or newer DOCX as authoritative over a stale Markdown mirror. For new work, fill a copy of the selected template with the actual design and embed the available figures. For updates, preserve unaffected sections.
+- **Word completion check** — reopen the output, verify project-specific text and required figures, and run `python3 <skill-root>/scripts/validate_docx.py "<output.docx>" --expect-text "<distinct text from the design>"` or equivalent. Fix failures and recheck. If a renderer fails, still create the Word draft and identify pending figures. If all usable Word writers fail, return the draft with the specific failure and remaining step.
+- **Markdown delivery** — preview the finished Markdown when possible. Fix broken links, fences, table wrapping, heading levels and diagram placement.
+- **Word layout pass** — use [preview_docx.py](scripts/preview_docx.py) or an equivalent viewer to [render, inspect and refine every page](references/docx-template.md#page-layout-pass). Repair pagination, tables and figures, render again and review the final pages. Return the actual DOCX path, page count, corrections and any remaining limits. If visual review is blocked, label the file a draft awaiting layout review.
 - **All outputs** — check requirements, text, figures and interface contracts against each other. Distinguish proposals from current behavior. Report only material gaps, pending decisions and checks that affect delivery. Identify drafts awaiting figures or conversion.

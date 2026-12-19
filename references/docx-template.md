@@ -4,7 +4,7 @@ The repository includes a standardized Word template at:
 
 `templates/default-software-design-template.docx`
 
-Use it when the user requests Word/DOCX output and no user/company/project-specific DOCX template has been supplied.
+Use it for new HLDs with default output and for explicit Word requests when no higher-priority template applies.
 
 ## Template priority
 
@@ -128,7 +128,14 @@ or for Chinese projects:
 
 Reopen the edited DOCX with a document reader and verify that the ZIP package and XML parts are readable. Inspect body text, tables, headers, and footers for unreplaced instructional placeholders; unknown administrative metadata may remain explicitly pending. Preserve editable TOC/page fields rather than fabricating page numbers.
 
-Ensure the rendering environment has Chinese fonts (the template requests Noto Sans CJK SC; use a suitable local replacement if unavailable). Render to pages with an available local Word/LibreOffice or document renderer and visually inspect every page for clipping, broken tables, missing glyphs, unreadable diagrams, and stranded headings. A successful file save alone does not validate layout. State clearly if visual verification or field refresh could not run.
+## Page layout pass
+
+Run this pass for every Word delivery, including resumed drafts and incremental edits. Package validation checks file structure. Page layout needs a rendered view.
+
+1. Render the current DOCX using Word or a local preview tool. For LibreOffice use `python3 <skill-root>/scripts/preview_docx.py "<output.docx>" --out "<working-directory>"`. It creates a fresh PDF and, with pdftoppm, numbered PNGs. If conversion fails, diagnose and try another available renderer.
+2. Open **every page** in the new preview, including cover, contents and final page. Record the page count. Check Chinese glyphs, margins, headers, footers, numbering, excessive gaps, blank pages, stranded headings and short spillover lines. Check table wrapping, repeated header rows, clipped cells, image legibility and caption placement. Zoom into dense pages. Track issues by page.
+3. Fix the DOCX source. Keep headings with the next paragraph and figures with their captions. Remove redundant breaks and adjust paragraph spacing locally. Rebalance table widths, repeat header rows and keep short rows together. Allow oversized rows to split. Resize figures proportionally or simplify dense diagrams. Preserve template styles and approved content. Avoid shrinking the whole document to solve one overflow.
+4. After edits, refresh fields where supported, rerun structural validation, regenerate the preview and inspect the entire final page sequence for reflow. Repeat until resolved or a specific constraint prevents further repair. Report the renderer, final page count, fixes and any unresolved issues, including stale fields. If a render or visual check cannot run, deliver the DOCX as a draft and state exactly which checks remain.
 
 Prefer SVG diagrams when the selected DOCX editor and target Word/LibreOffice workflow have been verified to insert and render them correctly. Otherwise insert a high-resolution PNG fallback. In both cases preserve the matching `.puml`/`.mmd` source and SVG outside the DOCX. Word's limited SVG editing does not replace source-level PlantUML/Mermaid editing. See [diagram-guide.md](diagram-guide.md).
 
