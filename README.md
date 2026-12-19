@@ -6,6 +6,15 @@ Write, update or review high-level designs (HLDs) in English or Chinese. Start w
 
 See [editing examples](references/document-rules.md#editing-pass), a [logical architecture diagram](references/diagram-standards.md#logical-architecture) and a [flowchart](references/diagram-standards.md#flowchart).
 
+## Use a finished reference design
+
+```text
+/software-design-doc
+Use docs/reference.doc as the presentation model for the configuration recovery module in this repository.
+```
+
+The [reference workflow](references/reference-design.md) inspects the original pages and styles, redraws figures using the target design, then compares the rendered pages. Legacy .doc inputs get a separate working copy. New documents default to .docx.
+
 ## Working modes
 
 - **Requirements-first / Greenfield** — generate a proposed HLD directly from requirements before a code project exists. No source tree or project skeleton is required.
@@ -89,12 +98,12 @@ Analyze the current project and generate a software high-level design document d
 Analyze the current codebase and existing requirements. Generate the design in Chinese, identify major requirement/implementation gaps, and use docs/company-template.docx if possible.
 ```
 
-### Word output with no custom template
+### New feature with a finished reference
 
 ```text
 /software-design-doc
-Generate the final software high-level design as a Word document.
-No company template is provided; use the built-in standard template.
+Follow docs/reference.docx for a new local log export feature.
+Users select a time range, download a compressed archive and see the reason for a failure.
 ```
 
 ### Architecture review only
@@ -106,50 +115,9 @@ Review the current software architecture only. Do not generate the final documen
 
 More examples are in `examples/example-request.md`.
 
-## Default Word template
+## Document format
 
-The repository includes:
-
-```text
-templates/default-software-design-template.docx
-```
-
-New Word documents use the built-in template when no user or project template applies. Edits preserve the accepted format. To resume an interrupted run, ask to finish the HLD from the saved Markdown draft. The skill reuses it, completes the figures and validates the DOCX.
-
-Template priority is:
-
-1. User/company template explicitly supplied for the task
-2. Project-specific HLD/DOCX template
-3. Built-in `templates/default-software-design-template.docx`
-4. `templates/default-outline.md` when DOCX generation is unavailable or Markdown is requested
-
-The built-in Word template contains an A4 cover page, document information, revision history, TOC field, heading styles, header/footer with page-number fields, and standardized tables for architecture/module/data/interface/error/risk content.
-
-See `references/docx-template.md` for placeholder and editing rules.
-
-## Default document structure
-
-Use these chapters for a full HLD. Combine related decisions for a short brief. Follow any required outline or company template.
-
-1. Introduction
-2. System Overview
-3. Design Goals and Principles
-4. Overall Software Architecture
-5. Module High-Level Design
-6. Data Design
-7. Interface Design
-8. Concurrency and Tasking Design (conditional candidate)
-9. State Behavior Design (conditional candidate)
-10. Performance, Real-Time, and Resource Design (conditional candidate)
-11. Deployment, Upgrade, and Compatibility Design (conditional candidate)
-12. Exception and Fault Handling
-13. Logging and Observability
-14. Security Design (when relevant)
-15. Testability Design
-16. Maintainability and Extensibility
-17. Risks, Constraints, and Open Issues
-
-For each candidate chapter, the skill applies a three-level decision: retain it when the concern has system-wide architectural impact, integrate it into the owning section when the impact is local, and delete it when irrelevant. Routine build commands and deployment procedures remain outside the HLD; architecturally significant toolchain, ABI, cross-compilation, topology, upgrade, and compatibility decisions remain in scope.
+Follow the supplied reference and explicit company requirements for structure, typography, tables and diagrams. Preserve the accepted original for updates. Resume interrupted Word generation from an existing Markdown draft when needed.
 
 ## Optional integrations
 
@@ -170,7 +138,7 @@ Run:
 python3 scripts/check_environment.py
 ```
 
-This only checks optional local integrations. The core requirements-first and design workflow does not depend on CodeGraph, PlantUML, Pandoc, or an Internet connection. The built-in Word template is already included in the repository.
+This only checks optional local integrations. The core requirements-first and design workflow does not depend on CodeGraph, PlantUML, Pandoc, or an Internet connection.
 
 ## Repository layout
 
@@ -179,11 +147,9 @@ software-design-doc-skill/
 ├── SKILL.md
 ├── README.md
 ├── README.zh-CN.md
-├── templates/
-│   ├── default-outline.md
-│   └── default-software-design-template.docx
 ├── references/
 │   ├── architecture-analysis.md
+│   ├── reference-design.md
 │   ├── document-rules.md
 │   ├── platform-profiles.md
 │   ├── diagram-standards.md
@@ -196,10 +162,10 @@ software-design-doc-skill/
 ├── scripts/
 │   ├── preview_docx.py
 │   ├── validate_docx.py
-│   ├── check_environment.py
-│   └── build_default_template.py
+│   └── check_environment.py
 └── tests/
     ├── test_diagrams.py
+    ├── test_reference.py
     └── test_skill.py
 ```
 
@@ -220,7 +186,7 @@ The skill favors high cohesion, low coupling, explicit dependencies, clear owner
 - Apply the [Diagram Standard](references/diagram-standards.md) before rendering: declare the view and abstraction level, define elements/boundaries/relationships, use explicit legends and labels, follow type-specific semantics, and pass the review gate. A successful render is not a valid architecture review.
 - Treat `.puml`/`.mmd` as the authoritative editable source. Prefer SVG for relative Markdown references and verified DOCX insertion; use high-resolution PNG as the compatibility fallback. SVG in Word offers vector scaling and limited graphic editing, not PlantUML/Mermaid semantic editing.
 - Version checks do not prove rendering works. If Mermaid cannot render on Linux, retain `.mmd` and Windows commands; label a Word file missing figures as a draft.
-- The Word template has a rebuild script. Check package integrity and actual page layout before delivery.
+- Compare the finished pages, tables and diagrams against the reference before delivery.
 
 Scoped diagnostics (Python 3.9+, standard library only):
 
@@ -234,7 +200,7 @@ Review every Word page and render again after fixes. With LibreOffice, run `pyth
 
 With `mmdc` installed, the tests render both worked examples and check their SVG labels. Set `MMDC_PUPPETEER_CONFIG` to a browser configuration file if needed. With `plantuml` or `PLANTUML_JAR`, a separate test renders the component and activity views. Each render test skips independently if its tool is absent. Inspect the rendered figures separately for overlaps.
 
-The remaining tests use the Python standard library. Rebuilding the template requires `python-docx`. Tests cover missing/failing/timed-out tools, JAR paths, DOCX integrity, fields, and local links. Template changes also require real rendering and page inspection.
+The legacy Word preview test runs when LibreOffice is available. The remaining tests use the Python standard library. Tests cover missing/failing/timed-out tools, JAR paths, DOCX integrity, legacy conversion and local links.
 
 ## Status
 

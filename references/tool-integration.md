@@ -37,13 +37,7 @@ Apply [diagram-standards.md](diagram-standards.md) for diagram semantics and acc
 
 ## Word / DOCX output
 
-For a new HLD with default output or any requested Word output, resolve the DOCX template first:
-
-1. User/company template supplied for the task.
-2. Project-specific HLD/DOCX template.
-3. Built-in `templates/default-software-design-template.docx`.
-
-Prefer direct local DOCX manipulation when a template must be preserved.
+For a new design, follow the [completed reference](reference-design.md) and explicit formatting requirements. For updates, work from the accepted original. Prefer direct Word editing when preserving layout.
 
 Possible local methods, chosen by edit type and fidelity:
 
@@ -55,11 +49,9 @@ Possible local methods, chosen by edit type and fidelity:
 
 When a template is used, work on a copy and preserve its styles, headings, headers/footers, tables, and document conventions as far as the selected tool permits. If the user has already edited the Word document, prefer DOCX-first incremental editing over regenerating the file from Markdown.
 
-When no company/project template exists, use the built-in standardized DOCX template rather than starting a blank Word document.
-
 If one writer fails, try another compatible local method. A missing Office bridge, Pandoc, diagram renderer or page preview alone does not rule out writing a DOCX. If only a draft conversion is feasible, label any template or figure gaps. Fall back to a text draft only after exhausting available Word writers. Report the concrete blocker.
 
-See `references/docx-template.md` for template placeholders and editing rules.
+See `references/docx-template.md` for editing and validation.
 
 ## Pandoc
 
@@ -94,7 +86,7 @@ The skill itself requires no network calls. For intranet use:
 
 - clone/download the repository outside the isolated network;
 - copy the skill directory into `~/.claude/skills/software-design-doc/` or the project's `.claude/skills/software-design-doc/`;
-- the built-in DOCX template is included in the repository and needs no online download;
+- keep the reference document, fonts and project assets available locally;
 - install optional PlantUML, Python libraries, Pandoc, Mermaid CLI, or MCP servers from approved offline packages if needed;
 - configure Claude/model API base URL and key separately from this skill according to the organization's gateway/API setup.
 

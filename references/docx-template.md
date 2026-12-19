@@ -1,68 +1,6 @@
-# Built-in DOCX Template
+# Word editing and validation
 
-The repository includes a standardized Word template at:
-
-`templates/default-software-design-template.docx`
-
-Use it for new HLDs with default output and for explicit Word requests when no higher-priority template applies.
-
-## Template priority
-
-1. User/company template supplied for the task.
-2. Project-specific HLD/DOCX template clearly intended for the document.
-3. Built-in `templates/default-software-design-template.docx`.
-4. `templates/default-outline.md` only when Word generation/editing is unavailable or Markdown is explicitly requested.
-
-Never overwrite the built-in template. Copy it to the output path first, then edit the copy.
-
-## What the built-in template contains
-
-- A4 page layout.
-- Cover page with project/document metadata placeholders.
-- Document information table.
-- Revision history table.
-- Word table-of-contents field.
-- Standard Heading 1 / Heading 2 / Heading 3 hierarchy.
-- Header with project name, document title, and version.
-- Footer with page-number field.
-- Standardized tables for terminology, references, modules, data, interfaces, exception handling, and risks.
-- A compact general-purpose HLD structure aligned with `templates/default-outline.md`.
-
-The default template includes four conditional candidate chapters: concurrency/tasking, state behavior, performance/real-time/resources, and deployment/upgrade/compatibility. Retain a candidate when it has system-wide architectural impact; integrate locally scoped content into the owning architecture/module/data/interface/fault/risk section; delete it when irrelevant. Remove the candidate marker from retained headings, and repair numbering, the table of contents, and cross-references after deletion. A supplied company template still controls chapter structure.
-
-## Main placeholders
-
-Document metadata placeholders include:
-
-- `{{PROJECT}}` — project/system name
-- `{{DOC_ID}}` — document identifier
-- `{{VER}}` — document version
-- `{{AUTHOR}}` — author/compiler
-- `{{REVIEWER}}` — reviewer
-- `{{APPROVER}}` — approver
-- `{{DATE}}` — date
-- `{{CONF}}` — confidentiality classification
-- `{{STATUS}}` — document status
-- `{{SCOPE}}` — applicability/scope
-- `{{DEPT}}` — department/team
-
-Content tables contain sample placeholders such as `{{MODULE}}`, `{{RESP}}`, `{{DATA}}`, `{{IFACE}}`, `{{CONTRACT}}`, and `{{DESC}}`. Replace them with real project content, duplicate rows/sections when required, and delete unused examples.
-
-Unknown administrative values must not be invented. Keep a clear placeholder or mark the value as pending when the user has not supplied it.
-
-## Editing rules
-
-When generating the final Word document:
-
-- Preserve existing page setup, styles, headers, footers, and table conventions.
-- Replace instructional gray placeholder paragraphs with project-specific content.
-- Treat the module prompt as a checklist for analysis. Duplicate a subsection only for distinct design decisions. Skip details already captured in the module table.
-- Delete optional sections that are irrelevant rather than filling them with generic text.
-- Apply the three-level candidate decision above; do not retain all four chapters mechanically.
-- Insert architecture, data-flow, or sequence diagrams into the matching sections when they add value.
-- Keep diagrams readable on A4 pages and give them descriptive captions when appropriate. Do not duplicate the same title inside the rendered diagram when the document caption already provides it.
-- Keep source-code-level detail out of the HLD unless it materially explains an architectural decision.
-- Keep factual implementation statements separate from proposed design decisions in greenfield/hybrid work.
+For a finished example, use the [reference design workflow](reference-design.md). Apply supplied formatting requirements to a working copy. Keep unknown administrative values pending. Use the target project's content and follow its scope for new work. Preserve approved sections during updates.
 
 ## Safe editing of an existing DOCX
 
@@ -78,7 +16,7 @@ When modifying an existing Word file, preservation is more important than conven
 
 ## Table layout requirements
 
-Word tables need explicit paragraph and width rules; visual alignment cannot be inferred from text alone.
+For a supplied model, preserve its intentional table styles, indentation and widths. Apply the defaults below only where the model leaves a choice. Word tables need explicit paragraph and width rules; visual alignment cannot be inferred from text alone.
 
 - Cover/metadata tables SHOULD be narrower and centered. Do not default them to the full usable page width. Body data tables MAY use the full text width when that improves readability.
 - Paragraphs inside table cells MUST NOT inherit the body first-line indent. Set `w:ind w:firstLine="0"` (or the equivalent paragraph API) for cell paragraphs while preserving the normal body first-line indent outside tables.
@@ -108,7 +46,7 @@ For a document containing many critical identifiers, place one exact expected st
 
 ## Table of contents and fields
 
-The DOCX contains Word fields for the table of contents and page numbers.
+Preserve existing Word fields for the table of contents and page numbers.
 
 Prefer updating fields with Microsoft Word/Word automation when available. If the current local tool cannot refresh fields reliably, preserve the fields unchanged. Microsoft Word can update the table of contents after opening the generated file.
 
@@ -138,14 +76,3 @@ Run this pass for every Word delivery, including resumed drafts and incremental 
 4. After edits, refresh fields where supported, rerun structural validation, regenerate the preview and inspect the entire final page sequence for reflow. Repeat until resolved or a specific constraint prevents further repair. Report the renderer, final page count, fixes and any unresolved issues, including stale fields. If a render or visual check cannot run, deliver the DOCX as a draft and state exactly which checks remain.
 
 Prefer SVG diagrams when the selected DOCX editor and target Word/LibreOffice workflow have been verified to insert and render them correctly. Otherwise insert a high-resolution PNG fallback. In both cases preserve the matching `.puml`/`.mmd` source and SVG outside the DOCX. Word's limited SVG editing does not replace source-level PlantUML/Mermaid editing. See [diagram-guide.md](diagram-guide.md).
-
-## Maintainer rebuild
-
-The template source is [build_default_template.py](../scripts/build_default_template.py). Python 3.9+ and `python-docx` are needed **only to rebuild**, not to use the distributed template. The script preserves A4 sizing, Chinese headings, document-control placeholders, tables, headers/footers, and real TOC/page fields.
-
-```bash
-python3 scripts/build_default_template.py
-python3 -m unittest discover -s tests -v
-```
-
-Run from the repository root. For a preview, use `--output /path/to/preview.docx`. After a layout change, render and visually inspect the rebuilt template before committing it. Keep the 17 default chapter meanings aligned with `default-outline.md`; unused optional chapters must be removed and renumbered in the final project document. Commit DOCX as binary through Git (or a base64-aware API); do not pass it through a UTF-8 text update endpoint.

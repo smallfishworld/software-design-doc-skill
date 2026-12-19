@@ -13,7 +13,7 @@ Choose the tool [per figure](diagram-guide.md#choose-per-figure). Follow require
 | What changes a persistent state? | State | Event, guard and effect |
 | Where does the data move? | Data flow | Named payload, from producer to consumer |
 
-Use the same names as the document. For print on a light background, the examples emphasize the shared owner in navy and decisions in amber. Match the target theme and check contrast, or omit custom styles for viewers that switch themes. Keep current and proposed views separate where possible. Mark proposed elements in a comparison with text and a key. Verify existing edges against active code or configuration. Keep assumptions and missing decisions visible outside the figure.
+Use the same names as the document. Use the reference document’s palette, notation, sizing and captions when supplied. For print on a light background, the examples emphasize the shared owner in navy and decisions in amber. Match the target theme and check contrast, or omit custom styles for viewers that switch themes. Keep current and proposed views separate where possible. Mark proposed elements in a comparison with text and a key. Verify existing edges against active code or configuration. Keep assumptions and missing decisions visible outside the figure.
 
 ## Budget the page before drawing
 

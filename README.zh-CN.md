@@ -4,6 +4,15 @@
 
 根据需求、现有代码或已有文档编写、修订和评审软件概要设计（HLD）。新建完整概要设计默认交付 Word（.docx）。如需 Markdown，可指定“仅生成 Markdown”或“同时生成 Markdown 和 Word”。只有需求、还没建工程也能用。
 
+## 提供一份已完成的概要设计
+
+```text
+/software-design-doc
+参考 docs/参考概要设计.doc，基于当前工程编写配置恢复模块的概要设计。
+```
+
+也可以把目标改为“为现有工程新增配置回滚功能”。Skill 会先查看参考文档的页面和样式，再用当前工程的内容重绘图表、编排正文，最后逐页对照修正。旧版 .doc 使用单独的转换副本，新文档默认输出 .docx。详见[参考文档工作流程](references/reference-design.md)。
+
 ## 看看输出效果
 
 假设已知配置写入失败时会沿用旧值，文档会直接写“写入失败时，配置服务继续使用上一次保存的配置”。如果需求没有规定失败后的行为，就把这个问题留给评审。
@@ -77,12 +86,12 @@ cp -r /path/to/software-design-doc-skill/* .claude/skills/software-design-doc/
 如果存在 docs/company-template.docx，则使用公司模板。
 ```
 
-### 示例 4：没有公司 Word 模板
+### 示例 4：按完整样稿设计新增功能
 
 ```text
 /software-design-doc
-生成最终 Word 版软件概要设计说明书。
-当前项目没有指定公司模板，请使用 Skill 内置的标准 DOCX 模板。
+以 docs/参考概要设计.docx 为样稿，为现有工程新增本地日志导出功能。
+支持选择时间范围，压缩导出日志，失败时告知原因。
 ```
 
 ### 示例 5：只做架构审查
@@ -95,52 +104,9 @@ cp -r /path/to/software-design-doc-skill/* .claude/skills/software-design-doc/
 
 更多示例见 `examples/example-request.md`。
 
-## 默认 Word 模板
+## 文档格式
 
-仓库内置：
-
-```text
-templates/default-software-design-template.docx
-```
-
-新建 Word 文档时优先使用指定模板，其次使用项目模板，最后使用内置模板。已有文档的局部修改沿用原格式。
-
-如果上次生成停在 Markdown，可直接说“从现有的 design.md 继续完成概要设计”。Skill 会复用草稿，补齐图表，生成并校验 DOCX。
-
-模板优先级：
-
-1. 用户本次任务明确指定的公司 / 用户 Word 模板
-2. 项目自身的概要设计 DOCX 模板
-3. Skill 内置 `templates/default-software-design-template.docx`
-4. 无法生成 DOCX 或用户要求 Markdown 时，使用 `templates/default-outline.md`
-
-内置 Word 模板采用标准 A4 企业文档风格，包含封面、文档信息、修订记录、目录字段、标题样式、页眉页脚、页码以及架构/模块/数据/接口/异常/风险等常用表格结构。
-
-详细规则见 `references/docx-template.md`。
-
-## 默认概要设计目录
-
-下面是完整文档可用的章节。简短评审稿可按决策合并相关内容。公司模板和用户指定的目录优先。
-
-1. 引言
-2. 系统概述
-3. 设计目标与原则
-4. 软件总体架构
-5. 模块概要设计
-6. 数据设计
-7. 接口设计
-8. 多任务与并发设计（条件候选章节）
-9. 状态行为设计（条件候选章节）
-10. 性能、实时性与资源设计（条件候选章节）
-11. 部署、升级与兼容性设计（条件候选章节）
-12. 异常与故障处理
-13. 日志与可观测性
-14. 安全设计（项目相关时）
-15. 可测试性设计
-16. 可维护性与扩展性
-17. 风险、约束与待确认项
-
-对四个候选章节分别采用三级判定：影响全局架构时保留为独立章节；只影响局部模块时融合到总体架构、模块、数据、接口、故障或风险章节；无关时删除，不保留空章节。常规编译命令、打包步骤和部署操作不属于概要设计；只有工具链、ABI、交叉编译、部署拓扑、升级和兼容性确实约束架构时才纳入。
+章节、字体、表格和图示以提供的参考文档和明确的公司要求为准。增量修改沿用已确认的原稿。若上次停在 Markdown，可要求从现有草稿继续完成 Word。
 
 ## 可选工具集成
 
@@ -161,7 +127,7 @@ Skill 本身不依赖任何 MCP（Model Context Protocol，模型上下文协议
 python3 scripts/check_environment.py
 ```
 
-这个脚本只检查可选的本地增强工具。核心的需求驱动概要设计流程不依赖 CodeGraph、PlantUML、Pandoc 或互联网连接。默认 Word 模板已经包含在仓库中。
+这个脚本只检查可选的本地增强工具。核心的需求驱动概要设计流程不依赖 CodeGraph、PlantUML、Pandoc 或互联网连接。
 
 ## 仓库结构
 
@@ -170,11 +136,9 @@ software-design-doc-skill/
 ├── SKILL.md
 ├── README.md
 ├── README.zh-CN.md
-├── templates/
-│   ├── default-outline.md
-│   └── default-software-design-template.docx
 ├── references/
 │   ├── architecture-analysis.md
+│   ├── reference-design.md
 │   ├── document-rules.md
 │   ├── platform-profiles.md
 │   ├── diagram-standards.md
@@ -187,10 +151,10 @@ software-design-doc-skill/
 ├── scripts/
 │   ├── preview_docx.py
 │   ├── validate_docx.py
-│   ├── check_environment.py
-│   └── build_default_template.py
+│   └── check_environment.py
 └── tests/
     ├── test_diagrams.py
+    ├── test_reference.py
     └── test_skill.py
 ```
 
@@ -220,7 +184,7 @@ Skill 默认强调：高内聚、低耦合、依赖关系清晰、模块职责�
 - 所有概要设计图先按 [图表规范](references/diagram-standards.md) 确定视图类型、抽象层级、元素、边界、关系语义、图例和版式，并通过审查门禁；渲染成功不代表架构表达规范。
 - `.puml` / `.mmd` 是权威可编辑源；统一优先生成 SVG，Markdown 使用相对路径引用 SVG，DOCX 在验证兼容后插入 SVG，否则使用高分辨率 PNG。Word 中的 SVG 只提供矢量缩放和有限图形编辑，不等于可以编辑 PlantUML/Mermaid 语义。
 - 版本检查成功不代表实际渲染成功。Linux 无法渲染 Mermaid 时保留 `.mmd` 和 Windows 命令；缺少图的 Word 标为待补图草稿。
-- Word 模板可从脚本重建，交付前应检查文件完整性和实际页面排版。
+- 交付前对照样稿检查文件内容、图表和实际页面排版。
 
 可按范围检查环境（脚本需要 Python 3.9+，只使用标准库）：
 
@@ -234,7 +198,7 @@ python3 -m unittest discover -s tests -v
 
 安装了 `mmdc` 时，测试会实际渲染两张示例图并检查 SVG 中的标签。可用环境变量 `MMDC_PUPPETEER_CONFIG` 指定本地浏览器配置文件。有 `plantuml` 命令或设置了 `PLANTUML_JAR` 时另行渲染组件图和泳道图。缺少某个工具时仅跳过对应渲染测试。图中文字是否重叠仍需查看渲染结果。
 
-其余测试只依赖标准库。模板重建另需 `python-docx`。测试覆盖命令缺失、失败、超时、JAR 路径、DOCX 完整性、目录字段和本地引用。模板重建后还需实际渲染并检查页面。
+检测到 LibreOffice 时会测试旧版 Word 文档转换。其余测试只依赖标准库。测试覆盖命令缺失、失败、超时、JAR 路径、DOCX 完整性、本地引用和旧版 Word 转换。
 
 ## 当前状态
 
