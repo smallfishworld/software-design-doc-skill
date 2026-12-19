@@ -3,49 +3,130 @@ name: software-design-doc
 description: Write, revise or review software high-level design documents (HLD, 软件概要设计、概要设计说明书). Use for requirements-only design, recovering architecture from code, checking requirements against implementation, or improving the prose, architecture diagrams and flowcharts in an existing design. Use a supplied .doc or .docx path as a layout and diagram reference (参考模板、参考概要设计、按样稿排版). Default to Word (.docx) for new HLDs. Support Markdown and resuming a draft.
 ---
 
-# Software high-level design
+# Software High-Level Design (HLD)
 
-Help an engineer decide whether the design works. Stay at system, module and contract level. Complete the selected deliverables in the same run.
+Execute step by step. Do not skip verification gates. Keep every output grounded in the target project's code/requirements.
 
-## Set the scope
+## Quick Rules (Read First)
 
-- Follow explicit language, format, template and stopping instructions. Resolve bundled resources relative to this file. Resolve the user’s reference path from the original project working directory or their stated base.
-- **Choose the output before drafting.** For a new HLD without a specified format, deliver a Word document (`.docx`). A Markdown requirements file does not select the output format. For edits, keep the accepted document's format unless conversion is requested. For Markdown only, a review, an outline or figures alone, deliver just that scope.
-- **Continue after Markdown.** When Word is due, a saved `.md` is an intermediate draft. Continue through figures, DOCX creation and validation without waiting for another prompt. If resuming an interrupted generation, reuse the latest draft and existing assets, respecting any newer user-edited Word file. When both formats are requested, check and deliver both.
-- **Review only** — use the [review rules](references/document-rules.md#review-only). Lead with findings and skip document generation.
-- **Update** — preserve approved wording, decisions and styles outside the change. Check affected figures, tables, terminology, numbering and cross-references. For a prose edit, preserve conditions, negation, quantities and uncertainty. Flag design gaps separately.
-- **Reference path supplied** — open the exact `.doc` or `.docx` named by the user and apply the [reference workflow](references/reference-design.md) before drafting. Inspect the rendered document, including architecture diagrams and flowcharts, even when the request only says “参考模板”. Reuse its structure and visual conventions. Derive content from the target project.
-- **New document** — follow the supplied design and any explicit company requirements. If the specified file is inaccessible, continue independent analysis and request an accessible copy or corrected path. Keep the reference selection explicit. Without a required model, organize the document around the target's decisions and project conventions.
+- **Output format**: Default to `.docx` for a new HLD unless the user specifies Markdown-only or review-only. A Markdown draft is intermediate when `.docx` is requested—finish through figures, DOCX, and validation in the same run.
+- **Lazy reference loading** (save context, read ONLY what applies):
+  - Reference `.doc`/`.docx` supplied → [reference-design.md](references/reference-design.md)
+  - Editing/generating `.docx` → [docx-template.md](references/docx-template.md)
+  - Writing/revising architecture → [architecture-analysis.md](references/architecture-analysis.md)
+  - Embedded/RTOS/Web/Backend specifics → [platform-profiles.md](references/platform-profiles.md)
+  - Evidence conflicts or review-only → [document-rules.md](references/document-rules.md)
+  - Choosing Mermaid/PlantUML instead of SVG JSON → [diagram-guide.md](references/diagram-guide.md)
+- **Prose rule**: State the concrete behavior and reason, never filler.
+  - Bad: `本模块通过完善的异常处理机制，有效提升了系统的可靠性。`
+  - Good (fact confirmed): `写入失败时，配置服务继续使用上一次保存的配置。`
+  - Good (fact missing): `写入失败后是否继续使用旧配置，需求里没有说明。`
 
-## Ground the design
+## 4-Step Execution Checklist
 
-1. Start with what each actor needs to accomplish. Group requirements by capability or workflow before mapping them to modules. A source directory alone establishes neither a requirement nor a dependency.
-2. Keep locators for consequential claims. With **requirements only**, propose responsibilities and explain significant tradeoffs. With **code**, check active targets, entry points, configuration and actual interface use at the selected revision. Verify index results in source. With **both**, compare intended and observed behavior and show where they diverge. Use the [evidence rules](references/document-rules.md) for conflicts and coverage.
-3. For architecture work, use the relevant parts of [architecture analysis](references/architecture-analysis.md) and [platform profiles](references/platform-profiles.md). Cover the whole system in scope before a subsystem. Identify who owns each critical resource, which way dependencies run, and what happens when a boundary fails.
-4. Trace each major capability to its owner and walk a critical path through success and failure. Keep assumptions visible. Ask only when a missing decision materially changes the design and cannot be left open. Never invent implementation details, thresholds or protocols.
+Run environment check once (scoped):
+```bash
+python3 <skill-root>/scripts/check_environment.py --scope diagrams --scope docx
+```
 
-## Write for the reviewer
+### Step 1 — Extract reference baseline (when a reference `.doc`/`.docx` is supplied)
 
-Open with the decision or observable behavior that matters. Put the reason next to the choice it explains. Use the project's names and verbs. In Chinese, read the sentence as if explaining a change to a colleague.
+```bash
+python3 <skill-root>/scripts/extract_ref_style.py "<ref.docx>" \
+  -o "<work-dir>/style-profile.json" \
+  --emit-theme-dir "<work-dir>/themes"
+```
 
-> 空泛：本模块通过完善的异常处理机制，有效提升了系统的可靠性。
->
-> 已知写入失败会保留旧值时：写入失败时，配置服务继续使用上一次保存的配置。
->
-> 只知道写入可能失败时：写入失败后是否继续使用旧配置，需求里没有说明。
+- **Done when**: `<work-dir>/style-profile.json` exists and contains `page_setup`, `typography`, `table_style`, and `diagram_theme`.
+- Also run `python3 <skill-root>/scripts/preview_docx.py "<ref.docx>" --out "<work-dir>" --index-captions` if LibreOffice is available.
+- **Never** edit the original reference file; always work on a separate copy.
 
-Use only the facts available in the current project. Mark a proposed section once where that suffices. Keep internal evidence tags and drafting instructions out of the prose. See [editing examples](references/document-rules.md#editing-pass) when revising prose.
+### Step 2 — Draw diagrams from JSON specs (preferred zero-dependency path)
 
-- Explain the overall design and its rationale in paragraphs. Reserve tables for comparisons and lookups. Give each fact one home. Where a diagram shows the path, explain the consequence or tradeoff.
-- Reread each section. Cut sentences that merely announce the topic, repeat a figure or still fit any other project. If removing a quality claim loses nothing, delete it. Preserve real constraints even when they complicate the narrative.
+Write one `.json` file per figure and render with `scripts/render_diagram.py`:
 
-## Prepare and check the output
+```bash
+python3 <skill-root>/scripts/render_diagram.py "<work-dir>/fig-arch.json" \
+  -o "<work-dir>/fig-arch.svg" --style-profile "<work-dir>/style-profile.json"
+```
 
-Check only tools needed for this delivery. See [tool integration](references/tool-integration.md) for repository analysis and offline use. For figures or Word, run `python3 <skill-root>/scripts/check_environment.py` with `--scope diagrams`, `--scope docx` or both, or check equivalents directly. Missing optional tools need not block writing.
+Minimal JSON skeletons (copy & replace labels only):
 
-- **Figures** — follow the [diagram standard and worked examples](references/diagram-standards.md). Draw stable responsibilities and dependencies in an architecture view. Draw actions, decisions and outcomes in a flowchart. Before rendering, shorten labels to one action and check for crossed dependencies or a flow longer than one page. Keep secondary paths in the prose when the main view would crowd them. Use the [selection guide](references/diagram-guide.md#choose-per-figure) for each figure. Match the selected reference figures first. Otherwise prefer Mermaid for simple maps and decisions, PlantUML for component interfaces, deployment, swimlanes or parallel joins. Check the rendered result and switch only if meaning and delivery constraints survive. Keep project material local unless explicitly authorized.
-- **Word** — follow [DOCX editing and validation](references/docx-template.md). Work on a copy. Treat a manually edited, explicitly preserved or newer DOCX as authoritative over a stale Markdown mirror. For new work, use the reference workflow when applicable, write the target design and embed the available figures. For updates, preserve unaffected sections.
-- **Word completion check** — reopen the output, verify project-specific text and required figures, and run `python3 <skill-root>/scripts/validate_docx.py "<output.docx>" --expect-text "<distinct text from the design>"` or equivalent. Fix failures and recheck. If a renderer fails, still create the Word draft and identify pending figures. If all usable Word writers fail, return the draft with the specific failure and remaining step.
-- **Markdown delivery** — preview the finished Markdown when possible. Fix broken links, fences, table wrapping, heading levels and diagram placement.
-- **Word layout pass** — use [preview_docx.py](scripts/preview_docx.py) or an equivalent viewer to [render, inspect and refine every page](references/docx-template.md#page-layout-pass). When a reference is supplied, compare like pages, tables and figures side by side at final size. Report any gaps. Repair pagination, tables and figures, render again and review the final pages. Return the actual DOCX path, page count, corrections and any remaining limits. If visual review is blocked, label the file a draft awaiting layout review.
-- **All outputs** — check requirements, text, figures and interface contracts against each other. Distinguish proposals from current behavior. Report only material gaps, pending decisions and checks that affect delivery. Identify drafts awaiting figures or conversion.
+```json
+{
+  "type": "architecture",
+  "title": "子系统逻辑架构",
+  "layers": [
+    { "id": "api", "label": "接口层", "nodes": [{ "id": "n1", "label": "入口接口", "sublabel": "接收请求" }] },
+    { "id": "core", "label": "核心层", "nodes": [{ "id": "n2", "label": "核心服务", "role": "primary" }] },
+    { "id": "ext", "label": "外部依赖", "style": "external", "nodes": [{ "id": "db", "label": "存储", "shape": "database", "role": "external" }] }
+  ],
+  "edges": [
+    { "from": "n1", "to": "n2", "label": "调用" },
+    { "from": "n2", "to": "db", "label": "持久化" }
+  ]
+}
+```
+
+```json
+{
+  "type": "flowchart",
+  "title": "核心处理流程",
+  "lanes": [{ "id": "svc", "label": "服务" }, { "id": "store", "label": "存储" }],
+  "nodes": [
+    { "id": "s", "label": "收到请求", "shape": "pill", "lane": "svc", "row": 0 },
+    { "id": "d", "label": "校验通过？", "shape": "diamond", "role": "decision", "lane": "svc", "row": 1 },
+    { "id": "w", "label": "写入数据", "lane": "store", "row": 2 },
+    { "id": "err", "label": "返回错误", "shape": "pill", "lane": "svc", "row": 2 }
+  ],
+  "edges": [
+    { "from": "s", "to": "d" },
+    { "from": "d", "to": "w", "label": "是" },
+    { "from": "d", "to": "err", "label": "否" }
+  ]
+}
+```
+
+- **Done when**: every required figure has a `.json` source and a nonempty `.svg` (or high-res `.png` via `rsvg-convert` / `cairosvg` if Word/LibreOffice cannot display SVG).
+- Only use Mermaid/PlantUML when requested or for sequence/state/formal UML; pass `-c <work-dir>/themes/mermaid-theme.json` or `!include <work-dir>/themes/plantuml-theme.puml`.
+
+### Step 3 — Build the DOCX on a copy of the reference
+
+Use `python-docx` + the bundled helper (`<skill-root>/scripts/docx_style_helper.py`):
+
+```python
+import json, sys
+from pathlib import Path
+from docx import Document
+
+sys.path.insert(0, "<skill-root>/scripts")
+from docx_style_helper import apply_page_setup, apply_run_role, clear_cell_first_line_indent, set_cell_shading
+
+profile = json.loads(Path("<work-dir>/style-profile.json").read_text(encoding="utf-8"))
+doc = Document("<work-dir>/copy-of-ref.docx")
+apply_page_setup(doc, profile)
+```
+
+- Use `apply_run_role(run, "heading1" | "heading2" | "normal" | "caption", profile)` so **all 4 `w:rFonts` slots** (`ascii`, `hAnsi`, `eastAsia`, `cs`) and **both `w:sz` / `w:szCs`** match the reference.
+- Call `clear_cell_first_line_indent(cell)` on every table cell.
+- **Done when**: output is saved to a **new** path (e.g. `<项目名称>软件概要设计说明书_V1.0.docx`) with all placeholder sample text replaced and all required figures embedded.
+
+### Step 4 — Validate & visually review
+
+```bash
+python3 <skill-root>/scripts/validate_docx.py "<output.docx>" \
+  --strict-tables --scan-placeholders \
+  --reference-style "<work-dir>/style-profile.json" \
+  --expect-text "<distinct identifier or module name>"
+```
+
+- **Done when**: exit code is `0` and there are no unresolved `MISSING_EAST_ASIA_FONT`, `FONT_SIZE_SLOT_MISMATCH`, `TABLE_FIRST_LINE_INDENT`, or `REFERENCE_*_DRIFT` issues.
+- Run `python3 <skill-root>/scripts/preview_docx.py "<output.docx>" --out "<work-dir>"` (if LibreOffice is available) and inspect every page. Report output path, page count, fixes, and any check that could not run.
+
+## Hard Guardrails (DO NOT)
+
+- **DO NOT** guess reference fonts, sizes, or margins from memory — always read `style-profile.json`.
+- **DO NOT** use `pandoc --reference-doc` when a corporate template has cover pages, headers/footers, section breaks, or direct formatting.
+- **DO NOT** set only `run.font.name` in `python-docx` for Chinese text — always go through `docx_style_helper.set_run_font` / `apply_run_role`.
+- **DO NOT** hand-code raw SVG coordinates or hardcode `Noto Sans CJK SC` without fallback — use `render_diagram.py`.
+- **DO NOT** fabricate thresholds, protocols, dates, reviewer names, or code symbols not verified in the project.

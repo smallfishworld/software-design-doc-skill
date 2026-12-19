@@ -1,19 +1,34 @@
 @startuml
-skinparam defaultFontName Noto Sans CJK SC
+' Fallback-friendly theme (override with generated work/themes/plantuml-theme.puml)
+skinparam defaultFontName "PingFang SC"
+skinparam defaultFontSize 12
+skinparam dpi 192
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam nodesep 36
+skinparam ranksep 44
 skinparam componentStyle uml2
-skinparam componentBackgroundColor #EFF6FD
-skinparam componentBorderColor #6285A3
-skinparam arrowColor #365775
+skinparam componentBackgroundColor #EEF5FC
+skinparam componentBorderColor #7A99B8
+skinparam componentFontColor #1E293B
+skinparam arrowColor #2C4C6B
+skinparam arrowFontColor #475569
+skinparam arrowFontSize 10
+skinparam packageBackgroundColor #F8FAFC
 skinparam packageBorderColor #94A3B8
-skinparam databaseBackgroundColor #EFF6FD
+skinparam packageFontColor #163A59
+skinparam databaseBackgroundColor #F1F5F9
+skinparam databaseBorderColor #94A3B8
+
 package "配置子系统" {
   component "编辑接口" as Edit
   component "查询接口" as Query
-  component "配置服务" as Config
+  component "配置服务" as Config #1E4E79
   component "格式校验器" as Check
   Edit --> Config : 提交变更
   Query --> Config : 读取当前版本
-  Config --> Check : 检查格式
+  Config -right-> Check : 检查格式
 }
 database "外部存储" as Store
 Config --> Store : 保存版本

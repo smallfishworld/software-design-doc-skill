@@ -17,7 +17,7 @@
 用户可选择时间范围，导出压缩包，失败时显示原因。
 ```
 
-相对路径从调用 Skill 时的工作目录解析。路径需要在执行环境中可读。完整样稿中的章节、正文、表格、架构图和流程图都会作为排版参考。也可以指定“架构图参考图 3-1，流程图参考图 4-2”。Skill 会按目标工程重画并逐页对照，另存为新的 DOCX。详见[参考文档工作流程](references/reference-design.md)。
+相对路径从调用 Skill 时的工作目录解析。路径需要在执行环境中可读。Skill 会先运行 `scripts/extract_ref_style.py` 提取参考文档的页边距、中英文字体、字号、主题色与表格样式（输出 `style-profile.json` 及配套图表主题），再按目标工程重画图表并逐页对照验收。详见[参考文档工作流程](references/reference-design.md)。
 
 ## 看看输出效果
 
@@ -25,7 +25,7 @@
 
 [中文改写示例](references/document-rules.md#editing-pass) · [总体架构图](references/diagram-standards.md#logical-architecture) · [处理流程图](references/diagram-standards.md#flowchart)
 
-同一份配置变更需求有两种看法。看调用关系可用上面的逻辑架构图，检查组件归属可看 [PlantUML 组件图](examples/diagrams/components.svg)。只关心处理结果可看流程图，核对每一步由谁执行可看 [PlantUML 泳道图](examples/diagrams/activity.svg)。
+同一份配置变更需求默认推荐用 `scripts/render_diagram.py` 从 JSON 规格直接生成网格对齐的 SVG（[架构图示例](examples/diagrams/components.svg)、[泳道流程图示例](examples/diagrams/activity.svg)），自动继承参考文档配色与中文字体栈；需要正式 UML 或复用已有源文件时，也可搭配生成的主题文件使用 PlantUML 或 Mermaid。
 
 ## 工作模式
 
@@ -34,11 +34,11 @@
 - **Hybrid（混合模式）**：同时存在需求和代码，结合两者生成设计，并检查需求遗漏、实现偏差和架构漂移。
 - **Review-only（仅审查）**：只审查已有的软件架构或概要设计，不强制重新生成整份文档。
 
-先按用户要完成的操作拆解需求，再找对应模块。分析已有代码时，先说明整个工程的架构和依赖方向。只写到概要设计层级，工程搭建、详细设计和编码另行处理。
+## 安装 Skill（Claude Code / Pi）
 
-## Claude Code 安装
+### Claude Code
 
-### 安装为个人 Skill
+个人级安装：
 
 ```bash
 git clone https://github.com/smallfishworld/software-design-doc-skill.git
@@ -46,24 +46,113 @@ mkdir -p ~/.claude/skills/software-design-doc
 cp -r software-design-doc-skill/* ~/.claude/skills/software-design-doc/
 ```
 
-然后启动 Claude Code，可直接调用：
-
-```text
-/software-design-doc
-```
-
-当用户需求与这个 Skill 的描述匹配时，Claude Code 也可以自动发现并使用它。
-
-### 安装为项目级 Skill
+项目级安装：
 
 ```bash
 mkdir -p .claude/skills/software-design-doc
 cp -r /path/to/software-design-doc-skill/* .claude/skills/software-design-doc/
 ```
 
-如果某个项目需要自己的设计规则、Word 模板或公司规范，建议使用项目级安装。
+启动 Claude Code 后可直接调用 `/software-design-doc`。
 
-> 注意：对于一个全新项目，“安装 Skill”并不意味着必须先创建目标软件工程。你可以在任意工作目录中调用 Skill，并指定外部需求文档，让它直接从 0 完成概要设计。
+### Pi
+
+将仓库目录放入 Pi 读取的 skills 目录（用户级 `~/.pi/agent/skills/software-design-doc/` 或项目级 `.pi/skills/software-design-doc/`，以你当前 Pi 配置为准），或直接让 Pi 读取该目录下的 `SKILL.md` 执行四阶段流水线即可。
+
+> 对于全新项目，安装 Skill 不要求先建好目标代码工程；可以在任意目录调用并传入外部需求文档。
+
+## 各平台绘图与文档工具安装（Windows / Linux 服务器 / macOS）
+
+### 先看哪些是必需的
+
+| 工具 | 是否必需 | 用途 | 适用 Agent |
+| --- | --- | --- | --- |
+| **Python 3.9+** | 必需 | 运行内置 `extract_ref_style.py`、`render_diagram.py`、`validate_docx.py`、`check_environment.py` | Claude Code / Pi |
+| **`python-docx`** | 生成 `.docx` 时推荐 | 直接读写 Word 文档并精确设置 `w:rFonts` 四槽位与 `w:sz`/`w:szCs` | Claude Code / Pi |
+| **中文字体** | **Linux 服务器强烈推荐** | 避免渲染图或转 PDF 时中文变空白/方块（macOS/Windows 自带） | Claude Code / Pi |
+| **SVG 转 PNG 工具**（`rsvg-convert` / `cairosvg`） | 可选（推荐） | 将 SVG 转为高分辨率 PNG，兼容旧版 Word / LibreOffice | Claude Code / Pi |
+| **LibreOffice + poppler（`pdftoppm` / `pdftotext`）** | 可选（推荐） | 供 `scripts/preview_docx.py` 逐页预览 DOCX 与索引图题 | Claude Code / Pi |
+| **Mermaid CLI（`mmdc`）** | 可选 | 仅在需要渲染 `.mmd` 简单时序/状态图时安装；无浏览器依赖的 `render_diagram.py` 已覆盖架构图/流程图 | Claude Code / Pi |
+| **PlantUML + Java + Graphviz（`dot`）** | 可选 | 仅在需要渲染 `.puml` 正式 UML 组件/部署/活动图时安装 | Claude Code / Pi |
+
+> **核心原则**：想让 Claude Code 或 Pi 在任意环境稳稳画出协调美观的中文架构图和流程图，**首选内置的 `scripts/render_diagram.py`（纯标准库，零外部依赖）**。只有需要正式 UML 或复用旧 `.mmd`/`.puml` 时，才需要装 Mermaid / PlantUML。
+
+### macOS（Homebrew）
+
+```bash
+# 1. 文档与 SVG->PNG 基础工具（推荐）
+python3 -m pip install --user python-docx
+brew install librsvg libreoffice poppler
+
+# 2. 可选：Mermaid CLI（如需渲染 .mmd）
+brew install node
+npm install -g @mermaid-js/mermaid-cli
+
+# 3. 可选：PlantUML + Graphviz（如需渲染 .puml）
+brew install openjdk graphviz plantuml
+```
+
+macOS 自带 `PingFang SC`、`Hiragino Sans GB` 等中文字体，通常无需额外安装。
+
+### Linux 服务器（Ubuntu / Debian 无头环境）
+
+```bash
+# 1. Python、中文字体、SVG->PNG 与 DOCX 逐页预览（强烈推荐）
+sudo apt-get update
+sudo apt-get install -y python3 python3-pip fontconfig fonts-noto-cjk \
+  librsvg2-bin libreoffice poppler-utils
+python3 -m pip install --user python-docx
+
+# 刷新字体缓存（关键：否则图/PDF 可能识别不到中文字体）
+fc-cache -fv
+fc-list :lang=zh | head
+
+# 2. 可选：Mermaid CLI（无桌面服务器需 Chromium 依赖）
+# 若已有 Node.js >= 18：
+npm install -g @mermaid-js/mermaid-cli
+# 无 GUI 服务器运行 mmdc 时，若报沙箱/启动错误，准备 puppeteer-config.json：
+# { "executablePath": "/usr/bin/chromium", "args": ["--no-sandbox", "--disable-setuid-sandbox"] }
+# 然后通过 mmdc -p puppeteer-config.json 或设置环境变量 MMDC_PUPPETEER_CONFIG 使用
+
+# 3. 可选：PlantUML + Java + Graphviz
+sudo apt-get install -y openjdk-17-jre-headless graphviz plantuml
+# 或手动下载 plantuml.jar 后设置环境变量：
+# export PLANTUML_JAR=/opt/tools/plantuml.jar
+```
+
+CentOS / Rocky / AlmaLinux 可用 `dnf install -y google-noto-sans-cjk-fonts librsvg2-tools libreoffice poppler-utils graphviz java-17-openjdk-headless` 替代对应包。
+
+### Windows（PowerShell）
+
+```powershell
+# 1. 基础 Python 与 python-docx（推荐）
+winget install -e --id Python.Python.3.12
+python -m pip install --user python-docx
+
+# 2. 可选：DOCX 预览（已装 Microsoft Word 可直接用；否则装 LibreOffice）
+winget install -e --id TheDocumentFoundation.LibreOffice
+
+# 3. 可选：Mermaid CLI（如需渲染 .mmd）
+winget install -e --id OpenJS.NodeJS.LTS
+npm install -g @mermaid-js/mermaid-cli
+
+# 4. 可选：PlantUML + Java + Graphviz（如需渲染 .puml）
+winget install -e --id EclipseAdoptium.Temurin.17.JDK
+winget install -e --id Graphviz.Graphviz
+# 下载 plantuml.jar 后设置环境变量：
+setx PLANTUML_JAR "C:\tools\plantuml.jar"
+```
+
+Windows 自带 `Microsoft YaHei`、`SimHei`、`SimSun` 等中文字体，SVG 转 PNG 若未装 `librsvg`，也可以用 `python -m pip install --user cairosvg` 或直接用 Edge/Chrome 无头模式截图替代。
+
+### 安装后一键自检
+
+```bash
+python3 scripts/check_environment.py --scope diagrams --scope docx
+python3 -m unittest discover -s tests -v
+```
+
+输出中看到 `[OK] cjk-fonts` 和 `[OK] python-docx` 即可稳定产出中文 Word 文档与 `render_diagram.py` 矢量图；`plantuml` / `mmdc` / `soffice` 均为可选增强项，未安装也不阻塞核心流程。
 
 ## 使用示例
 
@@ -76,23 +165,7 @@ cp -r /path/to/software-design-doc-skill/* .claude/skills/software-design-doc/
 所有架构、模块和接口方案都视为设计决策，并明确列出假设和待确认项。
 ```
 
-### 示例 2：已有代码工程
-
-```text
-/software-design-doc
-分析当前代码工程，根据现有实现生成软件概要设计文档。
-```
-
-### 示例 3：需求 + 代码
-
-```text
-/software-design-doc
-同时分析需求文档和当前代码，生成中文软件概要设计，
-并检查需求未实现、代码无需求来源和架构漂移问题。
-如果存在 docs/company-template.docx，则使用公司模板。
-```
-
-### 示例 4：按完整样稿设计新增功能
+### 示例 2：按完整样稿设计新增功能
 
 ```text
 /software-design-doc
@@ -100,7 +173,7 @@ cp -r /path/to/software-design-doc-skill/* .claude/skills/software-design-doc/
 支持选择时间范围，压缩导出日志，失败时告知原因。
 ```
 
-### 示例 5：只做架构审查
+### 示例 3：只做架构审查
 
 ```text
 /software-design-doc
@@ -109,31 +182,6 @@ cp -r /path/to/software-design-doc-skill/* .claude/skills/software-design-doc/
 ```
 
 更多示例见 `examples/example-request.md`。
-
-## 文档格式
-
-章节、字体、表格和图示以提供的参考文档和明确的公司要求为准。增量修改沿用已确认的原稿。若上次停在 Markdown，可要求从现有草稿继续完成 Word。
-
-## 可选工具集成
-
-Skill 本身不依赖任何 MCP（Model Context Protocol，模型上下文协议）服务器。环境允许时，可以使用以下工具增强能力：
-
-- CodeGraph 或类似代码智能工具：分析调用关系、依赖关系和架构边界
-- Mermaid 和 PlantUML 可在同一份文档中按图选用，见[选型指南](references/diagram-guide.md#choose-per-figure)
-- DOCX MCP、`python-docx`、Microsoft Word 自动化等：直接生成或编辑 Word 文档
-- Pandoc：在需要 Markdown-first 工作流时将 Markdown 转换为 DOCX
-
-详细降级和工具选择规则见 `references/tool-integration.md`。
-
-## 内网 / 离线环境检查
-
-可以运行：
-
-```bash
-python3 scripts/check_environment.py
-```
-
-这个脚本只检查可选的本地增强工具。核心的需求驱动概要设计流程不依赖 CodeGraph、PlantUML、Pandoc 或互联网连接。
 
 ## 仓库结构
 
@@ -153,58 +201,28 @@ software-design-doc-skill/
 │   └── docx-template.md
 ├── examples/
 │   ├── diagrams/
+│   │   ├── components.json / .svg / .puml
+│   │   └── activity.json / .svg / .puml
 │   └── example-request.md
 ├── scripts/
-│   ├── preview_docx.py
+│   ├── extract_ref_style.py
+│   ├── render_diagram.py
 │   ├── validate_docx.py
+│   ├── preview_docx.py
 │   └── check_environment.py
 └── tests/
     ├── test_diagrams.py
     ├── test_reference.py
-    └── test_skill.py
+    ├── test_skill.py
+    └── test_style_and_diagrams.py
 ```
 
-## 设计原则
+## 四阶段构建与校验流水线
 
-概要设计文档应该描述“已经确认的事实”和“明确提出的设计”，而不是把模型猜测包装成事实。
-
-分析过程中会区分：
-
-- `[REQ]`：来自需求的已确认事实
-- `[CODE]`：来自代码、配置或构建文件的已确认事实
-- `[DOC]`：来自已有项目文档的事实
-- `[DESIGN]`：概要设计阶段提出的方案
-- `[ASSUMPTION]`：为了继续设计而引入、但仍需确认的假设
-- `[TODO]`：尚未解决或需要人工决策的问题
-
-对于 Greenfield 新项目，需求是事实基线，而软件架构和模块方案都应被明确视为“拟设计方案”，直到代码真正实现。
-
-Skill 默认强调：高内聚、低耦合、依赖关系清晰、模块职责明确、接口简单稳定，并尽量让文档反映真实项目，而不是套用教科书模板。
-
-## 评审与交付行为
-
-- 先区分需求驱动、代码驱动或混合输入，再选择生成、增量更新或仅评审。
-- 仅评审输出按影响排序的问题，包含位置、证据、影响、修正建议及覆盖范围；不强制生成 Word。
-- 工具检查按交付物选择范围，脚本路径相对于 Skill 安装位置，不依赖当前项目目录。
-- 看模块依赖和判断分支时先用 Mermaid。评审组件接口、部署边界、跨角色交接或并行汇合时先用 PlantUML。先遵循用户指定的工具和交付要求，图太挤时先精简，再考虑换工具。
-- 所有概要设计图先按 [图表规范](references/diagram-standards.md) 确定视图类型、抽象层级、元素、边界、关系语义、图例和版式，并通过审查门禁；渲染成功不代表架构表达规范。
-- `.puml` / `.mmd` 是权威可编辑源；统一优先生成 SVG，Markdown 使用相对路径引用 SVG，DOCX 在验证兼容后插入 SVG，否则使用高分辨率 PNG。Word 中的 SVG 只提供矢量缩放和有限图形编辑，不等于可以编辑 PlantUML/Mermaid 语义。
-- 版本检查成功不代表实际渲染成功。Linux 无法渲染 Mermaid 时保留 `.mmd` 和 Windows 命令；缺少图的 Word 标为待补图草稿。
-- 交付前对照样稿检查文件内容、图表和实际页面排版。
-
-可按范围检查环境（脚本需要 Python 3.9+，只使用标准库）：
-
-```bash
-python3 scripts/check_environment.py --scope diagrams --plantuml-jar "/path/to/plantuml.jar"
-python3 scripts/check_environment.py --scope docx --scope diagrams --json
-python3 -m unittest discover -s tests -v
-```
-
-交付前逐页检查 Word 排版，修正后重新渲染。使用 LibreOffice 时，可运行 `python3 scripts/preview_docx.py design.docx --out previews`。安装 pdftoppm 后还会生成逐页 PNG。无法查看页面时，交付说明会标记为待检查草稿。
-
-安装了 `mmdc` 时，测试会实际渲染两张示例图并检查 SVG 中的标签。可用环境变量 `MMDC_PUPPETEER_CONFIG` 指定本地浏览器配置文件。有 `plantuml` 命令或设置了 `PLANTUML_JAR` 时另行渲染组件图和泳道图。缺少某个工具时仅跳过对应渲染测试。图中文字是否重叠仍需查看渲染结果。
-
-检测到 LibreOffice 时会测试旧版 Word 文档转换。其余测试只依赖标准库。测试覆盖命令缺失、失败、超时、JAR 路径、DOCX 完整性、本地引用和旧版 Word 转换。
+1. **提取参考基线**：有参考 `.docx` 时先跑 `python3 scripts/extract_ref_style.py "<ref.docx>" -o work/style-profile.json --emit-theme-dir work/themes`。
+2. **统一视觉出图**：架构图与泳道流程图优先用 `python3 scripts/render_diagram.py fig.json -o out/fig.svg --style-profile work/style-profile.json`；需 Mermaid / PlantUML 时加载 `work/themes/` 下生成的主题文件。
+3. **填充目标 DOCX**：基于参考稿副本写入正文和图表，严格同步 `w:rFonts` 四槽位（含 `eastAsia`）与 `w:sz`/`w:szCs`。
+4. **机器校验与逐页预览**：运行 `python3 scripts/validate_docx.py out.docx --strict-tables --scan-placeholders --reference-style work/style-profile.json`，再用 `scripts/preview_docx.py` 或 Word 逐页检查。
 
 ## 当前状态
 

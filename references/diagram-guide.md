@@ -4,50 +4,69 @@ Select the view using the [diagram standard](diagram-standards.md). Keep renderi
 
 ## Choose per figure
 
-Honor an explicit tool, required notation and delivery constraints. Preserve a working source format on edits unless it prevents the requested change. Otherwise decide what the reviewer needs to see. One document may use both tools with consistent names, colors and captions.
+Honor an explicit tool, required notation and delivery constraints. Preserve a working source format on edits unless it prevents the requested change.
 
-| Question | Start with Mermaid when… | Start with PlantUML when… |
+| View / need | Recommended default | When to switch |
 | --- | --- | --- |
-| What depends on what? | A logical map, shallow layers, blocks or a pipeline convey the design. Use `flowchart` with labeled edges. | Component interfaces, ports, nested packages or deployment nodes carry meaning. Use component or deployment notation. |
-| What happens next? | Actions, decisions and outcomes matter most. Use `flowchart`. | Handoffs between owners, parallel work with a join, or structured loops dominate. Use an activity diagram with lanes, forks or loops as needed. |
-| Who exchanges messages? | A short request, response or event sequence fits a Markdown review. | Detailed interaction fragments, activations or formal UML conventions matter. |
-| Which states or types matter? | Simple transitions or type relationships suffice. | Composite states, regions, stereotypes or precise UML relationships matter. |
+| Logical architecture, layered subsystems, external boundaries | **`scripts/render_diagram.py`** (`type: "architecture"` JSON → crisp grid-aligned SVG) | Use PlantUML with generated theme when formal UML component ports/interfaces or deployment nodes carry meaning. |
+| Flowcharts, decision paths, swimlanes | **`scripts/render_diagram.py`** (`type: "flowchart"` JSON → clean orthogonal SVG) | Use Mermaid with generated theme for lightweight Markdown-only inline fences. |
+| Sequence, state, class/ER | Mermaid (`-c themes/mermaid-theme.json`) or PlantUML (`!include themes/plantuml-theme.puml`) | Pick Mermaid for concise Markdown reviews, PlantUML for detailed interaction fragments or composite states. |
 
-For a supplied reference, choose the renderer that reproduces the sample’s notation, grouping, visual hierarchy and label density at page width. Compare the actual images before accepting the figure. If both fit, prefer the existing project convention, then native rendering in the target viewer. For GitHub Markdown, a supported Mermaid fence is convenient. Check viewer support before using newer syntax. For Word or static images, judge the rendered result at final size.
+**Why `render_diagram.py` is preferred for Word HLDs:** Graphviz-based PlantUML and default Mermaid layouts frequently produce curved arrows, awkward spacing, huge empty margins and inconsistent box proportions. `render_diagram.py` uses zero external dependencies (Python 3.9+ stdlib), enforces a strict alignment grid, orthogonal connectors, white-halo edge labels, rounded corners and automatically inherits the reference DOCX palette, CJK font fallback chain and printable width from `style-profile.json`.
 
-**Switch only for a concrete reason.** If the first render hides a boundary, crosses labels or obscures a branch, simplify the view first. If the problem persists and the other tool can preserve the meaning, render the same relationships with it. Compare correctness, readability at placement size and editability, in that order. Deliver one version per view unless comparison was requested. Do not draw every figure twice.
+## Print-size typography scaling table
+
+When inserting an SVG/PNG into an A4 Word document (typical usable width **15–16 cm**), verify that labels stay legible at final printed size:
+
+| Target Word width | SVG canvas width | Recommended node `font_size` | Printed label size |
+| --- | --- | --- | --- |
+| 15.5 cm (~439 pt) | 680 px | 14 px | ~9.0 pt |
+| 15.5 cm (~439 pt) | 820 px | 17 px | ~9.1 pt |
+| 15.5 cm (~439 pt) | 1000 px | 21 px | ~9.2 pt |
+| 14.0 cm (~397 pt) | 700 px | 16 px | ~9.1 pt |
+
+Avoid drawing overly wide diagrams (1200–1600 px) with tiny 12 px labels: scaling them down to 15 cm shrinks text to 5–6 pt. Split dense views instead.
+
+## CJK fonts (never hardcode a missing font)
+
+Always run `python3 scripts/check_environment.py --scope diagrams` first to check detected local CJK fonts (`cjk-fonts`). Use a fallback font chain instead of hardcoding `Noto Sans CJK SC`:
+
+```text
+PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans CJK SC, sans-serif
+```
+
+`extract_ref_style.py --emit-theme-dir <dir>` automatically puts the reference document's East Asian font first in the chain and writes both `mermaid-theme.json` and `plantuml-theme.puml`.
 
 ## Author and render
 
-Keep one basename for the editable source (`.mmd` or `.puml`), SVG and optional PNG. For a source-only request or a single Markdown response in a compatible viewer, a fenced diagram can serve as the editable source.
-
-Use stable ASCII IDs and quoted display labels for Mermaid. Follow the reference’s reading direction when legible. Without a model, prefer `flowchart TB` for branching flows and layered designs and `LR` for short paths that fit the page. Group related peers with a named `subgraph` only where the boundary matters. Cross-group edges can change the apparent layout. Check the result. In PlantUML use packages for real boundaries and hidden links only for layout.
-
-Run the applicable command on the actual source in a fresh output location. Quote paths with spaces.
+### Option A — Grid-aligned SVG (`render_diagram.py`, zero external dependencies)
 
 ```bash
-mmdc -i "flow.mmd" -o "flow.svg"
-mmdc -i "flow.mmd" -o "flow.png" -s 2
+python3 scripts/render_diagram.py "examples/diagrams/components.json" \
+  -o "diagrams/components.svg" \
+  --style-profile "work/style-profile.json"
+```
+
+Keep the `.json` spec alongside the rendered `.svg`. See `examples/diagrams/components.json` and `examples/diagrams/activity.json` for working templates.
+
+### Option B — Mermaid / PlantUML with reference theme
+
+```bash
+mmdc -i "flow.mmd" -o "flow.svg" -c "work/themes/mermaid-theme.json"
+mmdc -i "flow.mmd" -o "flow.png" -s 2 -c "work/themes/mermaid-theme.json"
 plantuml -charset UTF-8 -tsvg "sequence.puml"
 java -jar "/path/to/plantuml.jar" -charset UTF-8 -tsvg "sequence.puml"
 ```
 
-Check exit status, freshness, nonempty output and absence of error images. Inspect the result at the target width using the [visual checks](diagram-standards.md#inspect-the-rendered-figure). Revise the source and regenerate affected assets after layout or content changes.
+Check exit status, freshness, nonempty output and absence of error images. Inspect the result at target width using [visual checks](diagram-standards.md#inspect-the-rendered-figure).
 
 ## Place the figure
 
 - **Markdown files** — use a relative link such as `diagrams/flow.svg`. If the viewer cannot display SVG, reference the high-resolution PNG. Keep matching sources alongside the assets.
-- **Word** — insert SVG only after checking the actual editor and target renderer. Otherwise insert a high-resolution PNG. Retain the source and SVG separately. Check the figure and caption on the rendered page. Editing an embedded image does not update its source.
+- **Word** — insert SVG only after checking the target Word/LibreOffice workflow renders it correctly. Otherwise insert a high-resolution PNG (≥ 2× scale / ≥ 192 DPI). Retain the editable `.json`/`.puml`/`.mmd` source and SVG separately.
 
 ## Recover from failure
 
-1. Diagnose missing commands, fonts, JAR or layout dependencies. For a Mermaid browser error, check that an approved browser is installed and executable. If needed, pass `-p puppeteer-config.json` with the verified local `executablePath`. Retry after a specific fix.
-2. If either renderer fails, use the other only when the required notation, ownership, directions and branch semantics survive. Otherwise preserve the requested source and flag the missing render. Skip unsolicited installations and public render services.
-3. If rendering remains unavailable, preserve the source and note the failed capability, target section, caption and expected output. Supply commands for the actual source format. For Mermaid on Linux, include a Windows handoff when useful. With Mermaid CLI installed:
-
-```powershell
-mmdc -i ".\flow.mmd" -o ".\flow.svg"
-mmdc -i ".\flow.mmd" -o ".\flow.png" -s 2
-```
-
-Complete the text. Label a Word file awaiting figures as a draft until verified images are inserted. ASCII drawings and raw source are unsuitable substitutes. For unrendered Markdown, state the verification limit and avoid broken asset links.
+1. If Mermaid or PlantUML is unavailable or produces broken Chinese glyphs/messy routing, switch to `scripts/render_diagram.py` (`type: "architecture"` or `"flowchart"`).
+2. For Mermaid browser errors, pass `-p puppeteer-config.json` with the verified local `executablePath`.
+3. Skip unsolicited installations and public render services. If rendering remains unavailable for a specialized UML view, preserve the source, note the failed capability, and label any Word file awaiting figures as a draft.

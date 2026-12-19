@@ -1,10 +1,23 @@
 @startuml
-skinparam defaultFontName Noto Sans CJK SC
-skinparam activityBackgroundColor #EFF6FD
-skinparam activityBorderColor #6285A3
-skinparam activityDiamondBackgroundColor #FFF6E0
-skinparam arrowColor #365775
-skinparam swimlaneBorderColor #94A3B8
+' Fallback-friendly theme (override with generated work/themes/plantuml-theme.puml)
+skinparam defaultFontName "PingFang SC"
+skinparam defaultFontSize 12
+skinparam dpi 192
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype ortho
+skinparam activityBackgroundColor #EEF5FC
+skinparam activityBorderColor #7A99B8
+skinparam activityFontColor #1E293B
+skinparam activityDiamondBackgroundColor #FFF7E6
+skinparam activityDiamondBorderColor #C28B37
+skinparam activityDiamondFontColor #1E293B
+skinparam arrowColor #2C4C6B
+skinparam arrowFontColor #475569
+skinparam arrowFontSize 10
+skinparam swimlaneBorderColor #CBD5E1
+skinparam swimlaneTitleFontColor #163A59
+
 |格式校验器|
 |配置服务|
 |外部存储|

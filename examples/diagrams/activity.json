@@ -1,0 +1,27 @@
+{
+  "type": "flowchart",
+  "title": "配置变更处理流程（泳道视图）",
+  "font_size": 13.5,
+  "lanes": [
+    { "id": "validator", "label": "格式校验器" },
+    { "id": "service", "label": "配置服务" },
+    { "id": "storage", "label": "外部存储" }
+  ],
+  "nodes": [
+    { "id": "start", "label": "收到变更", "shape": "pill", "lane": "service", "row": 0 },
+    { "id": "valid", "label": "格式正确？", "shape": "diamond", "role": "decision", "lane": "validator", "row": 1 },
+    { "id": "reject", "label": "返回格式错误", "shape": "pill", "lane": "service", "row": 2 },
+    { "id": "save", "label": "保存新版本", "shape": "rect", "lane": "storage", "row": 2 },
+    { "id": "saved", "label": "保存成功？", "shape": "diamond", "role": "decision", "lane": "service", "row": 3 },
+    { "id": "enable", "label": "启用新版并返回成功", "shape": "pill", "role": "primary", "lane": "service", "row": 4 },
+    { "id": "keep", "label": "保留旧版并报错", "shape": "pill", "lane": "storage", "row": 4 }
+  ],
+  "edges": [
+    { "from": "start", "to": "valid", "label": "校验请求" },
+    { "from": "valid", "to": "reject", "label": "否" },
+    { "from": "valid", "to": "save", "label": "是" },
+    { "from": "save", "to": "saved", "label": "返回结果" },
+    { "from": "saved", "to": "enable", "label": "是" },
+    { "from": "saved", "to": "keep", "label": "否" }
+  ]
+}

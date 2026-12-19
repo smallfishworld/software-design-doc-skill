@@ -13,20 +13,20 @@ See [editing examples](references/document-rules.md#editing-pass), a [logical ar
 Use "docs/Project A/reference.docx" as the model for the logging module in this repository.
 ```
 
-Provide a readable absolute path or a path relative to the invocation directory. Both .doc and .docx are supported. The [reference workflow](references/reference-design.md) matches sections, tables, architecture diagrams and flowcharts by default. Optionally name specific figures, such as Figure 3-1 for architecture and Figure 4-2 for a workflow. The skill redraws the target design and checks the new document against the sample.
+Provide a readable absolute path or a path relative to the invocation directory. Both .doc and .docx are supported. The skill runs `scripts/extract_ref_style.py` to capture exact page margins, CJK/Latin fonts, font sizes, theme colors and table styles (`style-profile.json` + diagram themes) before redrawing figures and comparing the finished document against the sample. See the [reference workflow](references/reference-design.md).
 
 ## Working modes
 
-- **Requirements-first / Greenfield** — generate a proposed HLD directly from requirements before a code project exists. No source tree or project skeleton is required.
+- **Requirements-first / Greenfield** — generate a proposed HLD directly from requirements before a code project exists.
 - **Code-first / Brownfield** — recover the current architecture from an existing codebase.
 - **Hybrid** — combine requirements and source code, checking for gaps and architectural drift.
 - **Review-only** — review an existing architecture/design without generating a full replacement.
 
-Group requirements by user workflow before mapping them to modules. Recover the overall system before drilling into a subsystem. The scope ends at high-level design and review.
+## Install the skill (Claude Code / Pi)
 
-## Claude Code installation
+### Claude Code
 
-### Personal skill
+Personal skill:
 
 ```bash
 git clone https://github.com/smallfishworld/software-design-doc-skill.git
@@ -34,111 +34,109 @@ mkdir -p ~/.claude/skills/software-design-doc
 cp -r software-design-doc-skill/* ~/.claude/skills/software-design-doc/
 ```
 
-Then start Claude Code and invoke:
-
-```text
-/software-design-doc
-```
-
-Claude Code can also discover the skill automatically when a request matches its description.
-
-### Project-level skill
+Project-level skill:
 
 ```bash
 mkdir -p .claude/skills/software-design-doc
 cp -r /path/to/software-design-doc-skill/* .claude/skills/software-design-doc/
 ```
 
-Project-level installation is useful when a project needs its own template or design conventions.
+Then start Claude Code and invoke `/software-design-doc`.
 
-> For a brand-new project, installation does **not** mean you need to create the target software project first. The skill can run from any working directory and consume an external requirement document to design the system from zero.
+### Pi
 
-## Example requests
+Copy the repository directory into Pi's skills directory (for example `~/.pi/agent/skills/software-design-doc/` or project-level `.pi/skills/software-design-doc/`, depending on your Pi setup), or instruct Pi to read `SKILL.md` directly and follow the 4-stage pipeline.
 
-### New project, no code and no project directory yet
+## Diagram and document tool setup (Windows / Linux servers / macOS)
 
-```text
-/software-design-doc
-This is a brand-new project. No source code or project skeleton exists yet.
-Read requirements.docx and generate a software high-level design in Chinese.
-Treat architecture/module/interface choices as proposed design decisions and list assumptions explicitly.
-```
+### What is actually required
 
-Typical flow:
+| Tool | Required? | Purpose | Works with |
+| --- | --- | --- | --- |
+| **Python 3.9+** | Required | Runs `extract_ref_style.py`, `render_diagram.py`, `validate_docx.py`, `check_environment.py` | Claude Code / Pi |
+| **`python-docx`** | Recommended for `.docx` | Builds/edits Word files with explicit `w:rFonts` (4 slots) and `w:sz`/`w:szCs` | Claude Code / Pi |
+| **CJK fonts** | **Strongly recommended on Linux servers** | Prevents blank/tofu Chinese glyphs when rendering figures or PDFs (preinstalled on macOS/Windows) | Claude Code / Pi |
+| **SVG → PNG converter** (`rsvg-convert` / `cairosvg`) | Optional (recommended) | Converts SVGs to high-res PNGs for legacy Word / LibreOffice compatibility | Claude Code / Pi |
+| **LibreOffice + poppler (`pdftoppm` / `pdftotext`)** | Optional (recommended) | Enables page-by-page DOCX preview and caption indexing via `scripts/preview_docx.py` | Claude Code / Pi |
+| **Mermaid CLI (`mmdc`)** | Optional | Only needed for `.mmd` sequence/state diagrams; `render_diagram.py` covers architecture/flowcharts with zero browser deps | Claude Code / Pi |
+| **PlantUML + Java + Graphviz (`dot`)** | Optional | Only needed for `.puml` formal UML component/deployment/activity diagrams | Claude Code / Pi |
 
-```text
-Requirements
-    ↓
-System scope and boundaries
-    ↓
-Architecture proposal
-    ↓
-Module decomposition
-    ↓
-Interfaces and data design
-    ↓
-Fault/logging/security/testability analysis
-    ↓
-Risks and open decisions
-    ↓
-Software HLD document
-```
+> **Recommended default:** For reliable, clean diagrams from Claude Code or Pi across all environments, prefer the bundled zero-dependency `scripts/render_diagram.py` (Python stdlib → grid-aligned SVG). Install Mermaid or PlantUML only when you need formal UML notation or existing `.mmd`/`.puml` sources.
 
-### Existing codebase
-
-```text
-/software-design-doc
-Analyze the current project and generate a software high-level design document describing the existing implementation.
-```
-
-### Requirements + code
-
-```text
-/software-design-doc
-Analyze the current codebase and existing requirements. Generate the design in Chinese, identify major requirement/implementation gaps, and use docs/company-template.docx if possible.
-```
-
-### New feature with a finished reference
-
-```text
-/software-design-doc
-Follow docs/reference.docx for a new local log export feature.
-Users select a time range, download a compressed archive and see the reason for a failure.
-```
-
-### Architecture review only
-
-```text
-/software-design-doc
-Review the current software architecture only. Do not generate the final document yet.
-```
-
-More examples are in `examples/example-request.md`.
-
-## Document format
-
-Follow the supplied reference and explicit company requirements for structure, typography, tables and diagrams. Preserve the accepted original for updates. Resume interrupted Word generation from an existing Markdown draft when needed.
-
-## Optional integrations
-
-The core skill does not depend on any MCP server. When available, it can make use of:
-
-- CodeGraph or equivalent code intelligence tools for dependency/call-graph analysis
-- Mermaid and PlantUML, [selected per figure](references/diagram-guide.md#choose-per-figure)
-- DOCX MCP, `python-docx`, Microsoft Word automation, or equivalent tools for direct Word output
-- Pandoc for Markdown-to-DOCX conversion when a Markdown-first workflow is preferable
-
-See `references/tool-integration.md` for behavior and fallback rules.
-
-## Offline / intranet check
-
-Run:
+### macOS (Homebrew)
 
 ```bash
-python3 scripts/check_environment.py
+# 1. Core DOCX & SVG->PNG helpers (recommended)
+python3 -m pip install --user python-docx
+brew install librsvg libreoffice poppler
+
+# 2. Optional: Mermaid CLI (.mmd)
+brew install node
+npm install -g @mermaid-js/mermaid-cli
+
+# 3. Optional: PlantUML + Graphviz (.puml)
+brew install openjdk graphviz plantuml
 ```
 
-This only checks optional local integrations. The core requirements-first and design workflow does not depend on CodeGraph, PlantUML, Pandoc, or an Internet connection.
+macOS ships with `PingFang SC` and `Hiragino Sans GB` out of the box.
+
+### Linux servers (Ubuntu / Debian headless)
+
+```bash
+# 1. Python, CJK fonts, SVG->PNG, and DOCX preview (strongly recommended)
+sudo apt-get update
+sudo apt-get install -y python3 python3-pip fontconfig fonts-noto-cjk \
+  librsvg2-bin libreoffice poppler-utils
+python3 -m pip install --user python-docx
+
+# Rebuild font cache so SVG/PDF renderers detect Chinese glyphs
+fc-cache -fv
+fc-list :lang=zh | head
+
+# 2. Optional: Mermaid CLI (headless Chromium flags)
+npm install -g @mermaid-js/mermaid-cli
+# Create puppeteer-config.json if Chromium sandbox fails on servers:
+# { "executablePath": "/usr/bin/chromium", "args": ["--no-sandbox", "--disable-setuid-sandbox"] }
+# Pass via mmdc -p puppeteer-config.json or export MMDC_PUPPETEER_CONFIG=...
+
+# 3. Optional: PlantUML + Java + Graphviz
+sudo apt-get install -y openjdk-17-jre-headless graphviz plantuml
+# Or point to a standalone JAR:
+# export PLANTUML_JAR=/opt/tools/plantuml.jar
+```
+
+On CentOS / Rocky / AlmaLinux, install the equivalents via `dnf install -y google-noto-sans-cjk-fonts librsvg2-tools libreoffice poppler-utils graphviz java-17-openjdk-headless`.
+
+### Windows (PowerShell)
+
+```powershell
+# 1. Python and python-docx (recommended)
+winget install -e --id Python.Python.3.12
+python -m pip install --user python-docx
+
+# 2. Optional: DOCX preview (skip if Microsoft Word is installed)
+winget install -e --id TheDocumentFoundation.LibreOffice
+
+# 3. Optional: Mermaid CLI (.mmd)
+winget install -e --id OpenJS.NodeJS.LTS
+npm install -g @mermaid-js/mermaid-cli
+
+# 4. Optional: PlantUML + Java + Graphviz (.puml)
+winget install -e --id EclipseAdoptium.Temurin.17.JDK
+winget install -e --id Graphviz.Graphviz
+setx PLANTUML_JAR "C:\tools\plantuml.jar"
+```
+
+Windows ships with `Microsoft YaHei`, `SimHei` and `SimSun`. If `librsvg` is not installed for SVG→PNG conversion, use `python -m pip install --user cairosvg` or headless Edge/Chrome.
+
+### Verify your setup
+
+```bash
+python3 scripts/check_environment.py --scope diagrams --scope docx
+python3 -m unittest discover -s tests -v
+```
+
+Once `[OK] cjk-fonts` and `[OK] python-docx` appear, you can produce styled Word documents and crisp SVGs via `render_diagram.py`. `plantuml`, `mmdc` and `soffice` remain optional.
 
 ## Repository layout
 
@@ -158,49 +156,28 @@ software-design-doc-skill/
 │   └── docx-template.md
 ├── examples/
 │   ├── diagrams/
+│   │   ├── components.json / .svg / .puml
+│   │   └── activity.json / .svg / .puml
 │   └── example-request.md
 ├── scripts/
-│   ├── preview_docx.py
+│   ├── extract_ref_style.py
+│   ├── render_diagram.py
 │   ├── validate_docx.py
+│   ├── preview_docx.py
 │   └── check_environment.py
 └── tests/
     ├── test_diagrams.py
     ├── test_reference.py
-    └── test_skill.py
+    ├── test_skill.py
+    └── test_style_and_diagrams.py
 ```
 
-## Design philosophy
+## 4-stage build and validation pipeline
 
-The document must describe what is known and what is designed, not what the model merely assumes. Requirement facts, source-code facts, existing-document facts, design proposals, assumptions, and unresolved questions are tracked separately during analysis. Unsupported implementation details must never be presented as confirmed facts.
-
-For greenfield work, the requirements are the factual baseline and the architecture is explicitly treated as a proposed design until implemented.
-
-The skill favors high cohesion, low coupling, explicit dependencies, clear ownership, simple interfaces, and architecture that reflects the actual project rather than a textbook template.
-
-## Review and delivery behavior
-
-- Select requirements-first, code-first, or hybrid inputs independently of creation, incremental updates, or review-only output.
-- Reviews report impact-ordered findings with locations, evidence, consequences, corrections, and coverage; they do not force Word generation.
-- Probe only relevant capabilities using paths relative to the installed skill, not the current project directory.
-- Use Mermaid for simple dependency maps and decision paths. Prefer PlantUML for [component boundaries](examples/diagrams/components.svg), deployment, [swimlanes](examples/diagrams/activity.svg) or parallel joins. Follow requested formats and check readability at final size.
-- Apply the [Diagram Standard](references/diagram-standards.md) before rendering: declare the view and abstraction level, define elements/boundaries/relationships, use explicit legends and labels, follow type-specific semantics, and pass the review gate. A successful render is not a valid architecture review.
-- Treat `.puml`/`.mmd` as the authoritative editable source. Prefer SVG for relative Markdown references and verified DOCX insertion; use high-resolution PNG as the compatibility fallback. SVG in Word offers vector scaling and limited graphic editing, not PlantUML/Mermaid semantic editing.
-- Version checks do not prove rendering works. If Mermaid cannot render on Linux, retain `.mmd` and Windows commands; label a Word file missing figures as a draft.
-- Compare the finished pages, tables and diagrams against the reference before delivery.
-
-Scoped diagnostics (Python 3.9+, standard library only):
-
-```bash
-python3 scripts/check_environment.py --scope diagrams --plantuml-jar "/path/to/plantuml.jar"
-python3 scripts/check_environment.py --scope docx --scope diagrams --json
-python3 -m unittest discover -s tests -v
-```
-
-Review every Word page and render again after fixes. With LibreOffice, run `python3 scripts/preview_docx.py design.docx --out previews` for a fresh PDF. With pdftoppm it also produces a PNG per page. Mark the document as a draft if visual review is pending.
-
-With `mmdc` installed, the tests render both worked examples and check their SVG labels. Set `MMDC_PUPPETEER_CONFIG` to a browser configuration file if needed. With `plantuml` or `PLANTUML_JAR`, a separate test renders the component and activity views. Each render test skips independently if its tool is absent. Inspect the rendered figures separately for overlaps.
-
-The legacy Word preview test runs when LibreOffice is available. The remaining tests use the Python standard library. Tests cover missing/failing/timed-out tools, JAR paths, DOCX integrity, legacy conversion and local links.
+1. **Extract baseline:** `python3 scripts/extract_ref_style.py "<ref.docx>" -o work/style-profile.json --emit-theme-dir work/themes`.
+2. **Generate cohesive figures:** Prefer `python3 scripts/render_diagram.py fig.json -o out/fig.svg --style-profile work/style-profile.json`; pass generated themes when using Mermaid or PlantUML.
+3. **Populate DOCX copy:** Set all four `w:rFonts` slots (including `eastAsia`) and both `w:sz`/`w:szCs` values when writing Chinese text.
+4. **Validate & preview:** Run `python3 scripts/validate_docx.py out.docx --strict-tables --scan-placeholders --reference-style work/style-profile.json`, then inspect every rendered page with `scripts/preview_docx.py` or Word.
 
 ## Status
 

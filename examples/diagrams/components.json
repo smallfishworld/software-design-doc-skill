@@ -1,0 +1,37 @@
+{
+  "type": "architecture",
+  "title": "配置子系统逻辑架构",
+  "font_size": 14,
+  "layers": [
+    {
+      "id": "entry",
+      "label": "接口层",
+      "nodes": [
+        { "id": "edit", "label": "编辑接口", "sublabel": "接收变更请求" },
+        { "id": "query", "label": "查询接口", "sublabel": "读取当前版本" }
+      ]
+    },
+    {
+      "id": "core",
+      "label": "服务层（配置子系统）",
+      "nodes": [
+        { "id": "config", "label": "配置服务", "sublabel": "唯一版本写入入口", "role": "primary" },
+        { "id": "check", "label": "格式校验器", "sublabel": "校验结构与约束" }
+      ]
+    },
+    {
+      "id": "external",
+      "label": "外部依赖",
+      "style": "external",
+      "nodes": [
+        { "id": "store", "label": "外部存储", "sublabel": "持久化配置版本", "shape": "database", "role": "external" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "edit", "to": "config", "label": "提交变更" },
+    { "from": "query", "to": "config", "label": "读取当前版本" },
+    { "from": "config", "to": "check", "label": "检查格式" },
+    { "from": "config", "to": "store", "label": "保存版本" }
+  ]
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Probe optional local commands/imports, without rendering or creating artifacts.
+"""Probe optional local commands/imports and CJK fonts, without rendering or creating artifacts.
 
 Python 3.9+; standard library only. A successful probe is not a render test.
 Missing optional tools are reported as data and do not make this command fail.
@@ -7,13 +7,25 @@ Missing optional tools are reported as data and do not make this command fail.
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict, dataclass
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
-from dataclasses import asdict, dataclass
+
+
+PREFERRED_CJK_FONTS = (
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei",
+    "Noto Sans CJK SC",
+    "Source Han Sans SC",
+    "SimHei",
+    "SimSun",
+    "WenQuanYi Zen Hei",
+)
 
 
 @dataclass
@@ -61,6 +73,56 @@ def plantuml_jar(path: str) -> Check:
     return probe("plantuml-jar", [java, "-jar", str(jar), "-version"])
 
 
+def detect_cjk_fonts() -> Check:
+    """Detect usable CJK fonts via fc-list or common OS font directories."""
+    found: list[str] = []
+    fc_list = shutil.which("fc-list")
+    if fc_list:
+        try:
+            res = subprocess.run(
+                [fc_list, ":lang=zh", "family"],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                text=True, errors="replace", timeout=5, check=False,
+            )
+            if res.returncode == 0:
+                families = {part.strip() for line in res.stdout.splitlines() for part in line.split(",") if part.strip()}
+                found = [f for f in PREFERRED_CJK_FONTS if f in families] or sorted(families)[:5]
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+    if not found:
+        dirs = [
+            Path("/System/Library/Fonts"),
+            Path("/Library/Fonts"),
+            Path.home() / "Library/Fonts",
+            Path("C:/Windows/Fonts"),
+            Path("/usr/share/fonts"),
+        ]
+        hints = {
+            "PingFang": "PingFang SC",
+            "Hiragino": "Hiragino Sans GB",
+            "msyh": "Microsoft YaHei",
+            "NotoSansCJK": "Noto Sans CJK SC",
+            "SourceHanSans": "Source Han Sans SC",
+            "simhei": "SimHei",
+            "simsun": "SimSun",
+        }
+        names_seen: list[str] = []
+        for d in dirs:
+            if not d.is_dir():
+                continue
+            for p in d.iterdir():
+                lower = p.name.lower()
+                for token, family in hints.items():
+                    if token.lower() in lower and family not in names_seen:
+                        names_seen.append(family)
+        found = names_seen
+
+    if found:
+        return Check("cjk-fonts", True, ", ".join(found))
+    return Check("cjk-fonts", False, "no preferred CJK fonts detected (check local font installation)")
+
+
 def collect_checks(scopes: set[str], jar: str | None = None) -> list[Check]:
     checks = []
     if "diagrams" in scopes:
@@ -69,6 +131,7 @@ def collect_checks(scopes: set[str], jar: str | None = None) -> list[Check]:
             command_version("mmdc", ["--version"]),
             command_version("java", ["-version"]),
             command_version("dot", ["-V"]),
+            detect_cjk_fonts(),
         ])
         if jar:
             checks.append(plantuml_jar(jar))
@@ -92,8 +155,8 @@ def main(argv: list[str] | None = None) -> int:
              "Agent-exposed document tools and CodeGraph/MCP must be inspected separately when relevant."]
     if "diagrams" in scopes:
         notes.extend([
-            "Choose per figure using references/diagram-guide.md and the target viewer.",
-            "Preserve required notation and editable sources if rendering fails.",
+            "Prefer scripts/render_diagram.py for clean grid-aligned SVG architecture/flowcharts (no external renderer required).",
+            "Choose Mermaid/PlantUML per figure using references/diagram-guide.md and generated reference themes.",
             "Insert verified images before claiming a final illustrated Word document.",
         ])
     report = {"checks": [asdict(check) for check in checks], "notes": notes}

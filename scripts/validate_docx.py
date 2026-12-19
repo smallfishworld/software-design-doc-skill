@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Validate DOCX package integrity and preservation-sensitive layout invariants.
+"""Validate DOCX package integrity, table layout, and style fidelity.
 
 Examples:
   python3 scripts/validate_docx.py design.docx --strict-tables
-  python3 scripts/validate_docx.py design.docx --expect-text "ACOUSTIC_DETECT_MODE mode_id"
-  python3 scripts/validate_docx.py design.docx --expect-file expected-identifiers.txt --scan-code
+  python3 scripts/validate_docx.py design.docx --reference-style work/style-profile.json
+  python3 scripts/validate_docx.py design.docx --expect-text "ACOUSTIC_DETECT_MODE mode_id" --scan-code
 """
 from __future__ import annotations
 
@@ -14,13 +14,15 @@ import json
 from pathlib import Path
 import re
 import sys
-from typing import Iterable
+from typing import Any, Iterable
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 NS = {"w": W_NS}
 W = f"{{{W_NS}}}"
+TWIPS_PER_CM = 566.929133858
+PLACEHOLDER_RE = re.compile(r"\[(?:TBD|TODO|INSERT|待填|待补充|此处插入[^\]]*)\]", re.IGNORECASE)
 
 
 @dataclass
@@ -50,6 +52,10 @@ def xml_text(root: ET.Element) -> str:
                 parts.append("\t")
         paragraphs.append("".join(parts))
     return "\n".join(paragraphs)
+
+
+def has_cjk(text: str) -> bool:
+    return any("\u4e00" <= ch <= "\u9fff" for ch in text)
 
 
 def load_expected(values: Iterable[str], files: Iterable[Path]) -> list[str]:
@@ -109,8 +115,133 @@ def validate_tables(document: ET.Element, strict_tables: bool) -> list[Finding]:
     return findings
 
 
-def validate_docx(path: Path, expected: Iterable[str] = (), *, strict_tables: bool = False,
-                  scan_code: bool = False) -> list[Finding]:
+def validate_cjk_run_formatting(document: ET.Element) -> list[Finding]:
+    """Catch missing w:eastAsia font slots and mismatched w:sz / w:szCs on CJK runs."""
+    findings: list[Finding] = []
+    missing_ea_count = 0
+    sz_mismatch_count = 0
+
+    for r in document.findall(".//w:r", NS):
+        text = "".join(t.text or "" for t in r.findall("w:t", NS))
+        if not text.strip() or not has_cjk(text):
+            continue
+        rpr = r.find("w:rPr", NS)
+        if rpr is None:
+            continue
+        rfonts = rpr.find("w:rFonts", NS)
+        if rfonts is not None:
+            has_latin = bool(attr(rfonts, "ascii") or attr(rfonts, "hAnsi"))
+            has_ea = bool(attr(rfonts, "eastAsia"))
+            if has_latin and not has_ea:
+                missing_ea_count += 1
+        sz = attr(rpr.find("w:sz", NS), "val")
+        sz_cs = attr(rpr.find("w:szCs", NS), "val")
+        if sz and sz_cs and sz != sz_cs:
+            sz_mismatch_count += 1
+
+    if missing_ea_count:
+        findings.append(Finding(
+            "warning", "MISSING_EAST_ASIA_FONT", "word/document.xml",
+            f"{missing_ea_count} CJK run(s) set ascii/hAnsi font without w:eastAsia (Chinese text may fall back to default font)",
+        ))
+    if sz_mismatch_count:
+        findings.append(Finding(
+            "warning", "FONT_SIZE_SLOT_MISMATCH", "word/document.xml",
+            f"{sz_mismatch_count} CJK run(s) have mismatched w:sz and w:szCs values",
+        ))
+    return findings
+
+
+def validate_against_reference(
+    document: ET.Element,
+    styles_root: ET.Element | None,
+    ref_profile: dict[str, Any],
+    *,
+    size_tol_pt: float = 1.0,
+    margin_tol_cm: float = 0.2,
+) -> list[Finding]:
+    """Compare key page-setup and typography settings against a style-profile.json baseline."""
+    findings: list[Finding] = []
+    ref_page = ref_profile.get("page_setup") or {}
+    sects = document.findall(".//w:sectPr", NS)
+    if sects and ref_page:
+        sp = sects[-1]
+        pg_sz = sp.find("w:pgSz", NS)
+        pg_mar = sp.find("w:pgMar", NS)
+        for label, actual_raw, ref_cm in (
+            ("page width", attr(pg_sz, "w"), ref_page.get("width_cm")),
+            ("page height", attr(pg_sz, "h"), ref_page.get("height_cm")),
+        ):
+            if actual_raw and actual_raw.isdigit() and ref_cm is not None:
+                actual_cm = int(actual_raw) / TWIPS_PER_CM
+                if abs(actual_cm - ref_cm) > margin_tol_cm:
+                    findings.append(Finding(
+                        "warning", "REFERENCE_PAGE_SIZE_DRIFT", "word/document.xml",
+                        f"{label} is {actual_cm:.2f} cm vs reference {ref_cm:.2f} cm",
+                    ))
+        ref_margins = ref_page.get("margins_cm") or {}
+        for side in ("top", "bottom", "left", "right"):
+            actual_raw = attr(pg_mar, side)
+            ref_cm = ref_margins.get(side)
+            if actual_raw and actual_raw.isdigit() and ref_cm is not None:
+                actual_cm = int(actual_raw) / TWIPS_PER_CM
+                if abs(actual_cm - ref_cm) > margin_tol_cm:
+                    findings.append(Finding(
+                        "warning", "REFERENCE_MARGIN_DRIFT", "word/document.xml",
+                        f"margin {side} is {actual_cm:.2f} cm vs reference {ref_cm:.2f} cm",
+                    ))
+
+    # Compare declared Normal/Heading EastAsia font and size when styles.xml is present
+    ref_typo = ref_profile.get("typography") or {}
+    if styles_root is not None and ref_typo:
+        for st in styles_root.findall("w:style", NS):
+            if attr(st, "type") != "paragraph":
+                continue
+            sid = (attr(st, "styleId") or "").lower()
+            name = (attr(st.find("w:name", NS), "val") or "").lower()
+            role = None
+            if sid == "normal" or name == "normal":
+                role = "normal"
+            else:
+                for lvl in ("1", "2", "3", "4"):
+                    if f"heading {lvl}" == name or f"heading{lvl}" == sid or f"标题 {lvl}" in name:
+                        role = f"heading{lvl}"
+                        break
+            if not role or role not in ref_typo:
+                continue
+            expected = ref_typo[role]
+            rpr = st.find("w:rPr", NS)
+            if rpr is None:
+                continue
+            exp_ea = expected.get("east_asia_font")
+            act_ea = attr(rpr.find("w:rFonts", NS), "eastAsia")
+            if exp_ea and act_ea and act_ea != exp_ea:
+                findings.append(Finding(
+                    "warning", "REFERENCE_FONT_DRIFT", f"style:{role}",
+                    f"eastAsia font is {act_ea!r} vs reference {exp_ea!r}",
+                ))
+            exp_sz = expected.get("size_pt")
+            act_sz_raw = attr(rpr.find("w:sz", NS), "val")
+            if exp_sz is not None and act_sz_raw and act_sz_raw.isdigit():
+                act_sz = int(act_sz_raw) / 2.0
+                if abs(act_sz - exp_sz) > size_tol_pt:
+                    findings.append(Finding(
+                        "warning", "REFERENCE_FONT_SIZE_DRIFT", f"style:{role}",
+                        f"font size is {act_sz:.1f} pt vs reference {exp_sz:.1f} pt",
+                    ))
+    return findings
+
+
+def validate_docx(
+    path: Path,
+    expected: Iterable[str] = (),
+    *,
+    strict_tables: bool = False,
+    scan_code: bool = False,
+    reference_style: dict[str, Any] | None = None,
+    check_cjk_fonts: bool = True,
+    scan_placeholders: bool = False,
+) -> list[Finding]:
     findings: list[Finding] = []
     if not path.exists():
         return [Finding("error", "FILE_NOT_FOUND", str(path), "DOCX file does not exist")]
@@ -136,6 +267,12 @@ def validate_docx(path: Path, expected: Iterable[str] = (), *, strict_tables: bo
                 return findings
 
             findings.extend(validate_tables(document, strict_tables))
+            if check_cjk_fonts:
+                findings.extend(validate_cjk_run_formatting(document))
+            if reference_style is not None:
+                findings.extend(validate_against_reference(
+                    document, xml_roots.get("word/styles.xml"), reference_style
+                ))
 
             searchable = []
             for name, root in xml_roots.items():
@@ -148,6 +285,14 @@ def validate_docx(path: Path, expected: Iterable[str] = (), *, strict_tables: bo
                     findings.append(Finding(
                         "error", "EXPECTED_TEXT_MISSING", str(path),
                         f"expected text/identifier not found exactly: {item!r}",
+                    ))
+
+            if scan_placeholders:
+                hits = sorted({m.group(0) for m in PLACEHOLDER_RE.finditer(full_text)})
+                for hit in hits:
+                    findings.append(Finding(
+                        "warning", "PLACEHOLDER_REMAINING", str(path),
+                        f"unreplaced placeholder found: {hit!r}",
                     ))
 
             if scan_code:
@@ -172,17 +317,31 @@ def main(argv: list[str] | None = None) -> int:
                         help="exact text/identifier that must survive in the DOCX; repeatable")
     parser.add_argument("--expect-file", action="append", type=Path, default=[],
                         help="UTF-8 file containing one exact required text/identifier per line")
+    parser.add_argument("--reference-style", type=Path,
+                        help="style-profile.json generated by extract_ref_style.py for drift checks")
     parser.add_argument("--strict-tables", action="store_true",
                         help="treat tblGrid/tcW mismatches as errors instead of warnings")
     parser.add_argument("--scan-code", action="store_true",
                         help="warn on suspicious C/C++ keyword case/spelling mutations")
+    parser.add_argument("--scan-placeholders", action="store_true",
+                        help="warn on unreplaced placeholders like [TBD] or [待填]")
     parser.add_argument("--fail-on-warning", action="store_true")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
+    ref_style = None
+    if args.reference_style:
+        ref_style = json.loads(args.reference_style.read_text(encoding="utf-8"))
+
     expected = load_expected(args.expect_text, args.expect_file)
-    findings = validate_docx(args.docx, expected, strict_tables=args.strict_tables,
-                             scan_code=args.scan_code)
+    findings = validate_docx(
+        args.docx,
+        expected,
+        strict_tables=args.strict_tables,
+        scan_code=args.scan_code,
+        reference_style=ref_style,
+        scan_placeholders=args.scan_placeholders,
+    )
 
     if args.json:
         print(json.dumps({"file": str(args.docx), "findings": [asdict(f) for f in findings]},
