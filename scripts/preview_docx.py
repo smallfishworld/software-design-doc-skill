@@ -1,4 +1,4 @@
-"""Render a DOCX into a fresh directory for page-by-page visual review."""
+"""Render a Word document into a fresh directory for page-by-page visual review."""
 import argparse
 from pathlib import Path
 import shutil
@@ -7,12 +7,23 @@ import tempfile
 import zipfile
 
 
+def convert(office: str, source: Path, preview: Path, target: str) -> None:
+    with tempfile.TemporaryDirectory() as profile:
+        subprocess.run([
+            office, f"-env:UserInstallation={Path(profile).resolve().as_uri()}",
+            "--headless", "--convert-to", target, "--outdir", str(preview),
+            str(source.resolve()),
+        ], check=True, timeout=180)
+
+
 def render(source: Path, output: Path) -> list[Path]:
-    if source.suffix.lower() != ".docx" or not source.is_file():
-        raise ValueError(f"Expected an existing .docx file: {source}")
-    with zipfile.ZipFile(source) as package:
-        if "word/document.xml" not in package.namelist():
-            raise ValueError("Missing Word document body")
+    legacy = source.suffix.lower() == ".doc"
+    if not source.is_file() or source.suffix.lower() not in {".doc", ".docx"}:
+        raise ValueError(f"Expected an existing .doc or .docx file: {source}")
+    if not legacy:
+        with zipfile.ZipFile(source) as package:
+            if "word/document.xml" not in package.namelist():
+                raise ValueError("Missing Word document body")
 
     office = shutil.which("soffice") or shutil.which("libreoffice")
     if not office:
@@ -20,16 +31,21 @@ def render(source: Path, output: Path) -> list[Path]:
     rasterizer = shutil.which("pdftoppm")
     output.mkdir(parents=True, exist_ok=True)
     preview = Path(tempfile.mkdtemp(prefix="preview-", dir=str(output.resolve())))
-    with tempfile.TemporaryDirectory() as profile:
-        subprocess.run([
-            office, f"-env:UserInstallation={Path(profile).resolve().as_uri()}",
-            "--headless", "--convert-to", "pdf", "--outdir", str(preview),
-            str(source.resolve()),
-        ], check=True, timeout=180)
+    convert(office, source, preview, "pdf")
     pdf = preview / (source.stem + ".pdf")
     if not pdf.is_file() or not pdf.stat().st_size:
         raise RuntimeError(f"Conversion produced no PDF for {source}")
     print(f"Preview PDF: {pdf}")
+    if legacy:
+        working = preview / (source.stem + ".docx")
+        try:
+            convert(office, source, preview, "docx")
+            with zipfile.ZipFile(working) as package:
+                if "word/document.xml" not in package.namelist():
+                    raise ValueError("Missing Word document body")
+            print(f"Working copy: {working}")
+        except (OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError) as exc:
+            print(f"Working copy unavailable. Inspect the rendered PDF and try Word: {exc}")
     if not rasterizer:
         print("Open the PDF to inspect every page. pdftoppm unavailable.")
         return []
@@ -43,11 +59,11 @@ def render(source: Path, output: Path) -> list[Path]:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("docx", type=Path)
+    parser.add_argument("document", type=Path, help="Reference .doc or Word .docx")
     parser.add_argument("--out", type=Path, required=True, help="Parent directory for previews")
     args = parser.parse_args()
     try:
-        pages = render(args.docx, args.out)
+        pages = render(args.document, args.out)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
         parser.exit(1, f"Preview failed: {exc}\n")
     if pages:

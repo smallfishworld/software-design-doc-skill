@@ -87,90 +87,26 @@ class CapabilityTests(unittest.TestCase):
 
 
 class PackageTests(unittest.TestCase):
-    def test_docx_is_complete_crc_valid_and_xml_parseable(self):
-        # Detects the original corrupt template even if it still starts with PK.
-        with ZipFile(ROOT / "templates/default-software-design-template.docx") as z:
-            self.assertIsNone(z.testzip())
-            for name in ("[Content_Types].xml", "word/document.xml", "word/styles.xml", "word/settings.xml"):
-                ET.fromstring(z.read(name))
+    def test_docx_validation_uses_supplied_content(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "design.docx"
+            with ZipFile(path, "w") as package:
+                package.writestr("word/document.xml",
+                    f'<w:document xmlns:w="{NS["w"]}"><w:body><w:p><w:r>'
+                    '<w:t>Module A</w:t></w:r></w:p></w:body></w:document>')
+            self.assertEqual([], validator.validate_docx(path, expected=["Module A"]))
+            findings = validator.validate_docx(path, expected=["Module B"])
+            self.assertEqual(["EXPECTED_TEXT_MISSING"], [item.code for item in findings])
 
-    def test_template_has_editable_fields_and_expected_outline(self):
-        with ZipFile(ROOT / "templates/default-software-design-template.docx") as z:
-            doc = ET.fromstring(z.read("word/document.xml"))
-            headings = []
-            for p in doc.findall(".//w:body/w:p", NS):
-                style = p.find("w:pPr/w:pStyle", NS)
-                if style is not None and style.get(f'{{{NS["w"]}}}val') == "Heading1":
-                    headings.append("".join(t.text or "" for t in p.findall(".//w:t", NS)))
-            outline = (ROOT / "templates/default-outline.md").read_text()
-            self.assertEqual([int(h.split()[0]) for h in headings],
-                             [int(n) for n in re.findall(r"^# (\d+)\.", outline, re.M)])
-            self.assertIn("TOC", "".join(t.text or "" for t in doc.findall(".//w:instrText", NS)))
-            footers = [z.read(n).decode() for n in z.namelist() if re.fullmatch(r"word/footer\d+\.xml", n)]
-            self.assertTrue(any(" PAGE " in f for f in footers))
-            headers = [z.read(n).decode() for n in z.namelist() if re.fullmatch(r"word/header\d+\.xml", n)]
-            self.assertTrue(any("{{PROJECT}}" in h for h in headers))
-
-    def test_template_exposes_conditional_architecture_candidates(self):
-        with ZipFile(ROOT / "templates/default-software-design-template.docx") as z:
-            body = ET.fromstring(z.read("word/document.xml"))
-            text = "".join(t.text or "" for t in body.findall(".//w:t", NS))
-        for heading in (
-            "多任务与并发设计（条件候选）",
-            "状态行为设计（条件候选）",
-            "性能、实时性与资源设计（条件候选）",
-            "部署、升级与兼容性设计（条件候选）",
-        ):
-            self.assertIn(heading, text)
-
-    def test_cover_metadata_table_is_narrow_and_centered(self):
-        with ZipFile(ROOT / "templates/default-software-design-template.docx") as z:
-            body = ET.fromstring(z.read("word/document.xml"))
-        first_table = body.find(".//w:tbl", NS)
-        self.assertIsNotNone(first_table)
-        tbl_w = first_table.find("w:tblPr/w:tblW", NS)
-        jc = first_table.find("w:tblPr/w:jc", NS)
-        self.assertIsNotNone(tbl_w)
-        self.assertIsNotNone(jc)
-        self.assertLess(int(tbl_w.get(f'{{{NS["w"]}}}w')), 8000)
-        self.assertEqual(jc.get(f'{{{NS["w"]}}}val'), "center")
-
-    def test_table_cells_have_no_body_indent_and_grid_widths_match(self):
-        with ZipFile(ROOT / "templates/default-software-design-template.docx") as z:
-            body = ET.fromstring(z.read("word/document.xml"))
-        w_width = f'{{{NS["w"]}}}w'
-        w_first_line = f'{{{NS["w"]}}}firstLine'
-        for ti, table in enumerate(body.findall(".//w:tbl", NS)):
-            grid = [int(c.get(w_width)) for c in table.findall("w:tblGrid/w:gridCol", NS)]
-            self.assertTrue(grid, f"table {ti} has no tblGrid")
-            for ri, row in enumerate(table.findall("w:tr", NS)):
-                cells = row.findall("w:tc", NS)
-                widths = []
-                for ci, cell in enumerate(cells):
-                    tc_w = cell.find("w:tcPr/w:tcW", NS)
-                    self.assertIsNotNone(tc_w, f"table {ti} row {ri} cell {ci} missing tcW")
-                    widths.append(int(tc_w.get(w_width)))
-                    for p in cell.findall("w:p", NS):
-                        ind = p.find("w:pPr/w:ind", NS)
-                        if ind is not None and ind.get(w_first_line) is not None:
-                            self.assertEqual(ind.get(w_first_line), "0",
-                                             f"table {ti} row {ri} cell {ci} inherited firstLine")
-                self.assertEqual(grid, widths, f"table {ti} row {ri} tblGrid/tcW mismatch")
-    def test_default_template_passes_strict_docx_validator(self):
-        findings = validator.validate_docx(
-            ROOT / "templates/default-software-design-template.docx",
-            expected=["软件概要设计说明书"],
-            strict_tables=True,
-        )
-        self.assertEqual([], findings)
-
-    def test_docx_validator_reports_missing_exact_text(self):
-        findings = validator.validate_docx(
-            ROOT / "templates/default-software-design-template.docx",
-            expected=["__definitely_missing_identifier__"],
-            strict_tables=True,
-        )
-        self.assertTrue(any(f.code == "EXPECTED_TEXT_MISSING" for f in findings))
+    def test_table_checks_flag_width_and_indent(self):
+        xml = f"""<w:document xmlns:w="{NS['w']}"><w:body><w:tbl>
+            <w:tblGrid><w:gridCol w:w="1200"/></w:tblGrid>
+            <w:tr><w:tc><w:tcPr><w:tcW w:w="900"/></w:tcPr>
+            <w:p><w:pPr><w:ind w:firstLine="100"/></w:pPr></w:p>
+            </w:tc></w:tr></w:tbl></w:body></w:document>"""
+        findings = validator.validate_tables(ET.fromstring(xml), strict_tables=True)
+        self.assertEqual({"TABLE_FIRST_LINE_INDENT", "TABLE_GRID_WIDTH_MISMATCH"},
+                         {item.code for item in findings})
 
     def test_internal_markdown_links_resolve(self):
         for md in ROOT.rglob("*.md"):

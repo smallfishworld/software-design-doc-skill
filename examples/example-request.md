@@ -66,7 +66,7 @@ Review the current architecture. Focus on module boundaries, dependency directio
 ```text
 /software-design-doc
 
-Analyze this RTOS project and generate the HLD. Evaluate task/queue/semaphore/timer behavior using the conditional-chapter rule: keep a standalone concurrency/tasking chapter if the execution model is system-wide, integrate it into the owning modules if local, and delete the candidate chapter if irrelevant.
+Analyze this RTOS project and generate the HLD. Explain task ownership and queue behavior in the sections corresponding to the supplied reference design.
 ```
 
 ## 6. Backend project
