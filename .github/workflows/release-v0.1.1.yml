@@ -1,0 +1,61 @@
+name: Publish v0.1.1
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/release-v0.1.1.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: release-v0.1.1
+env:
+  RELEASE_COMMIT: 31a53c9a2fe2dde7913ebbded9be395d09931e15
+  RELEASE_TAG: v0.1.1
+  PACKAGE: software-design-doc-v0.1.1.zip
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test and verify installable archive
+        run: |
+          python3 -m unittest discover -s tests -v
+          git archive --format=zip --prefix=software-design-doc/ -o "$PACKAGE" HEAD SKILL.md references scripts templates examples
+          unzip -t "$PACKAGE"
+          unzip -q "$PACKAGE" -d "$RUNNER_TEMP/check"
+          cd "$RUNNER_TEMP/check/software-design-doc"
+          grep -F 'Continue after Markdown' SKILL.md
+          grep -F 'Word layout pass' SKILL.md
+          python3 scripts/preview_docx.py --help
+          python3 scripts/validate_docx.py templates/default-software-design-template.docx --strict-tables
+      - name: Publish verified package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            exit 0
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            exit 1
+          fi
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          ## Word 交付与排版修复
+
+          - 新建完整概要设计默认生成 Word，支持从中断的 Markdown 草稿继续。指定仅输出 Markdown、仅评审或局部修改时遵循原要求。
+          - 交付前重新打开 DOCX，核对正文和插图，逐页检查排版，修正后重新渲染。无法完成视觉检查时标记为待检查草稿。
+          - 新增 preview_docx.py，使用 LibreOffice 生成 PDF 预览，安装 pdftoppm 后还可生成逐页图片。
+
+          下载 software-design-doc-v0.1.1.zip，解压后将 software-design-doc 文件夹放入 Skills 目录。Claude Code 用户可安装到 ~/.claude/skills/。
+          NOTES
+          gh release create "$RELEASE_TAG" "$PACKAGE" --target "$RELEASE_COMMIT" --title "Software Design Doc Skill v0.1.1" --notes-file "$RUNNER_TEMP/notes.md" --latest
