@@ -6,14 +6,14 @@ Write, update or review high-level designs (HLDs) in English or Chinese. Start w
 
 See [editing examples](references/document-rules.md#editing-pass), a [logical architecture diagram](references/diagram-standards.md#logical-architecture) and a [flowchart](references/diagram-standards.md#flowchart).
 
-## Use a finished reference design
+## Specify a Word reference path
 
 ```text
 /software-design-doc
-Use docs/reference.doc as the presentation model for the configuration recovery module in this repository.
+Use "docs/Project A/reference.docx" as the model for the logging module in this repository.
 ```
 
-The [reference workflow](references/reference-design.md) inspects the original pages and styles, redraws figures using the target design, then compares the rendered pages. Legacy .doc inputs get a separate working copy. New documents default to .docx.
+Provide a readable absolute path or a path relative to the invocation directory. Both .doc and .docx are supported. The [reference workflow](references/reference-design.md) matches sections, tables, architecture diagrams and flowcharts by default. Optionally name specific figures, such as Figure 3-1 for architecture and Figure 4-2 for a workflow. The skill redraws the target design and checks the new document against the sample.
 
 ## Working modes
 

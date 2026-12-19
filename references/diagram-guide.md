@@ -21,7 +21,7 @@ For a supplied reference, choose the renderer that reproduces the sample’s not
 
 Keep one basename for the editable source (`.mmd` or `.puml`), SVG and optional PNG. For a source-only request or a single Markdown response in a compatible viewer, a fenced diagram can serve as the editable source.
 
-Use stable ASCII IDs and quoted display labels for Mermaid. Prefer `flowchart TB` for branching flows and layered designs. Reserve `LR` for short paths that fit the page. Group related peers with a named `subgraph` only where the boundary matters. Cross-group edges can change the apparent layout. Check the result. In PlantUML use packages for real boundaries and hidden links only for layout.
+Use stable ASCII IDs and quoted display labels for Mermaid. Follow the reference’s reading direction when legible. Without a model, prefer `flowchart TB` for branching flows and layered designs and `LR` for short paths that fit the page. Group related peers with a named `subgraph` only where the boundary matters. Cross-group edges can change the apparent layout. Check the result. In PlantUML use packages for real boundaries and hidden links only for layout.
 
 Run the applicable command on the actual source in a fresh output location. Quote paths with spaces.
 
