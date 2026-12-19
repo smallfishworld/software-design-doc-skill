@@ -1,6 +1,11 @@
 # Architecture Analysis and Design Guide
 
-Use this guide to recover an existing architecture or create a new architecture from requirements.
+Use only the relevant checks. Keep this list out of the generated document.
+
+- [Scope and drivers](#1-establish-the-system-context) · [Boundaries and dependencies](#3-define-or-recover-module-boundaries)
+- [Data and contracts](#5-data-ownership) · [Flows and lifecycle](#7-control-flow-and-lifecycle)
+- [Concurrency and state](#8-concurrency-and-asynchronous-behavior) · [Performance and deployment](#10-performance-real-time-and-resources)
+- [Failures and decisions](#12-fault-model) · [Coverage and risks](#14-requirement-coverage-check-for-greenfield-work)
 
 ## 1. Establish the system context
 
@@ -112,7 +117,7 @@ For greenfield projects, use these flows to validate that module responsibilitie
 
 ## 8. Concurrency and asynchronous behavior
 
-Analyze when present. Use the conditional-chapter test in `document-rules.md`: retain a standalone concurrency/tasking chapter only when execution contexts, synchronization, ownership, or scheduling policy span modules or materially shape the system architecture; otherwise integrate the result into the owning module/interface/data/fault section.
+Analyze when present. Retain a standalone concurrency/tasking chapter only when execution contexts, synchronization, ownership, or scheduling policy span modules or materially shape the system architecture; otherwise integrate the result into the owning module/interface/data/fault section.
 
 Check:
 

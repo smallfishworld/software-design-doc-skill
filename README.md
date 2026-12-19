@@ -2,13 +2,9 @@
 
 **English | [简体中文](README.zh-CN.md)**
 
-A general-purpose AI skill for software high-level design (HLD), supporting requirements analysis, codebase analysis, architecture design, module design, interface design, design review, diagrams, and design-document generation across different languages, platforms, and software projects.
+Write, update or review high-level designs (HLDs) in English or Chinese. Start with requirements alone, recover architecture from code, or compare the two. Output Markdown or Word.
 
-The skill can design a new system **from zero when only requirements exist and there is no source code or even no project directory yet**, reverse-engineer an existing codebase when design documentation is missing, or reconcile requirements with implementation when both are available.
-
-The skill is deliberately scoped to **HLD document creation and review only**. It does not generate project scaffolding, directory trees, source-code skeletons, detailed-design documents, or implementation code.
-
-The skill is designed to work well in offline or intranet environments. Core behavior is instruction-based and does not require Internet access. Optional tools such as CodeGraph, PlantUML, DOCX tooling, or Pandoc can improve analysis and document output when available.
+See [editing examples](references/document-rules.md#editing-pass), a [logical architecture diagram](references/diagram-standards.md#logical-architecture) and a [flowchart](references/diagram-standards.md#flowchart).
 
 ## Working modes
 
@@ -17,25 +13,7 @@ The skill is designed to work well in offline or intranet environments. Core beh
 - **Hybrid** — combine requirements and source code, checking for gaps and architectural drift.
 - **Review-only** — review an existing architecture/design without generating a full replacement.
 
-## Scope
-
-This skill is intended to finish at the software high-level design document. It may inspect or propose architecture, modules, interfaces, data, fault handling, logging, security, testability, maintainability, risks, and diagrams as needed for the HLD, but it does not continue into project creation or coding.
-
-## Highlights
-
-- Start from zero with only a requirement document or even plain-text requirements
-- Requirements-driven design works without an existing code project
-- Requirements and source-code driven design instead of generic prose generation
-- Functional requirements are decomposed by user capability/workflow before mapping to code/modules
-- DOCX-first safe incremental editing when users have already modified the Word document
-- Evidence-aware writing: distinguishes confirmed facts, requirements, design proposals, assumptions, and unresolved items
-- Architecture, module, data, interface, exception, logging, security, testability, maintainability, and risk analysis
-- Adaptive profiles for backend, web, desktop, embedded Linux, RTOS, MCU, and other software projects
-- Optional architecture diagrams and sequence/data-flow diagrams
-- **Built-in standardized Word/DOCX template** for projects that do not provide a company template
-- Company/project Word template preservation when a custom template is provided
-- Prevents invented implementation details
-- Supports Chinese and English documents
+Group requirements by user workflow before mapping them to modules. Recover the overall system before drilling into a subsystem. The scope ends at high-level design and review.
 
 ## Claude Code installation
 
@@ -151,7 +129,7 @@ See `references/docx-template.md` for placeholder and editing rules.
 
 ## Default document structure
 
-When no company template or explicit outline is provided, the skill uses a compact general-purpose structure:
+Use these chapters for a full HLD. Combine related decisions for a short brief. Follow any required outline or company template.
 
 1. Introduction
 2. System Overview
@@ -178,7 +156,7 @@ For each candidate chapter, the skill applies a three-level decision: retain it 
 The core skill does not depend on any MCP server. When available, it can make use of:
 
 - CodeGraph or equivalent code intelligence tools for dependency/call-graph analysis
-- PlantUML for UML and architecture diagrams
+- PlantUML for formal UML, Mermaid for logical architecture and ordinary flows
 - DOCX MCP, `python-docx`, Microsoft Word automation, or equivalent tools for direct Word output
 - Pandoc for Markdown-to-DOCX conversion when a Markdown-first workflow is preferable
 
@@ -215,9 +193,11 @@ software-design-doc-skill/
 ├── examples/
 │   └── example-request.md
 ├── scripts/
+│   ├── validate_docx.py
 │   ├── check_environment.py
 │   └── build_default_template.py
 └── tests/
+    ├── test_diagrams.py
     └── test_skill.py
 ```
 
@@ -248,7 +228,9 @@ python3 scripts/check_environment.py --scope docx --scope diagrams --json
 python3 -m unittest discover -s tests -v
 ```
 
-Tests need only the standard library; rebuilding the template additionally needs `python-docx`. Tests cover missing/failing/timed-out tools, JAR paths, DOCX integrity, fields, and local links. Template changes also require real rendering and page inspection.
+With `mmdc` installed, the tests render both worked examples and check their SVG labels. Set `MMDC_PUPPETEER_CONFIG` to a browser configuration file if needed. This test skips when the CLI is absent. Inspect the rendered figures separately for overlaps.
+
+The remaining tests use the Python standard library. Rebuilding the template requires `python-docx`. Tests cover missing/failing/timed-out tools, JAR paths, DOCX integrity, fields, and local links. Template changes also require real rendering and page inspection.
 
 ## Status
 

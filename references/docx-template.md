@@ -56,7 +56,7 @@ When generating the final Word document:
 
 - Preserve existing page setup, styles, headers, footers, and table conventions.
 - Replace instructional gray placeholder paragraphs with project-specific content.
-- Duplicate module subsections as needed.
+- Treat the module prompt as a checklist for analysis. Duplicate a subsection only for distinct design decisions. Skip details already captured in the module table.
 - Delete optional sections that are irrelevant rather than filling them with generic text.
 - Apply the three-level candidate decision above; do not retain all four chapters mechanically.
 - Insert architecture, data-flow, or sequence diagrams into the matching sections when they add value.
@@ -101,7 +101,7 @@ Use the bundled validator for the mechanical checks:
 ```bash
 python3 scripts/validate_docx.py output.docx --strict-tables
 python3 scripts/validate_docx.py output.docx --strict-tables \
-  --expect-text "ACOUSTIC_DETECT_MODE mode_id" --scan-code
+  --expect-text "OperationMode mode_id" --scan-code
 ```
 
 For a document containing many critical identifiers, place one exact expected string per line in a UTF-8 file and pass `--expect-file expected-identifiers.txt`. Exact expected-text checks are stronger than heuristic keyword scans and should be preferred when source Markdown/code is available.

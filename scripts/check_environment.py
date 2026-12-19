@@ -92,8 +92,8 @@ def main(argv: list[str] | None = None) -> int:
              "Agent-exposed document tools and CodeGraph/MCP must be inspected separately when relevant."]
     if "diagrams" in scopes:
         notes.extend([
-            "UML/software architecture: PlantUML first (command or configured JAR); on failure try Mermaid.",
-            "Flowcharts/trees/functional decomposition/general relationships: Mermaid first.",
+            "Formal UML: prefer PlantUML (command or configured JAR). Preserve required notation on fallback.",
+            "Logical architecture, block diagrams, flowcharts and trees: prefer Mermaid.",
             "If Mermaid cannot render locally, preserve .mmd and provide Windows mmdc commands; no ASCII replacement.",
             "Insert verified images before claiming a final illustrated Word document.",
         ])
